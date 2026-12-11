@@ -121,6 +121,11 @@
         <h1>Laporan Analisis CPL ({{ $selected_cpl }})</h1>
         <p>Program Studi: {{ $prodi }} | Angkatan: {{ $angkatan }} @if(!empty($kelas)) | Kelas: {{ $kelas }} @endif | Kurikulum: {{ $kurikulum->nama_kurikulum ?? '-' }}</p>
         <div class="divider"></div>
+        @if(config('simpobe.personal_mode'))
+            <p style="margin-top: 8px; padding: 5px 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; font-size: 9px;">
+                <strong>Catatan Lingkup (Capaian CPL Parsial):</strong> Hasil analisis ini dihitung berdasarkan mata kuliah yang diampu dosen pada periode terpilih.
+            </p>
+        @endif
     </div>
 
     <div>
@@ -360,6 +365,11 @@
         <h1>Daftar Nilai Ketercapaian Mahasiswa</h1>
         <p>Program Studi: {{ $prodi }} | Angkatan: {{ $angkatan }} | CPL: {{ $selected_cpl }}</p>
         <div class="divider"></div>
+        @if(config('simpobe.personal_mode'))
+            <p style="margin-top: 8px; padding: 5px 8px; background: #fffbeb; border: 1px solid #fcd34d; color: #78350f; font-size: 9px;">
+                <strong>Catatan Lingkup (Capaian CPL Parsial):</strong> Hasil analisis ini dihitung berdasarkan mata kuliah yang diampu dosen pada periode terpilih.
+            </p>
+        @endif
     </div>
 
     <div>

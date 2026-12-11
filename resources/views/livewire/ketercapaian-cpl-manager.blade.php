@@ -22,6 +22,12 @@
             @endif
         </div>
 
+        @if(config('simpobe.personal_mode'))
+            <div class="mb-4 px-4 py-2.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-medium">
+                <strong>Mode Personal (Capaian CPL Parsial):</strong> Rekap ini merepresentasikan capaian CPL dari mata kuliah yang Anda ampu pada periode terpilih.
+            </div>
+        @endif
+
         @include('livewire.partials._kurikulum-selector')
 
         <div class="no-print grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 mb-8 bg-gray-50 p-6 rounded-xl border border-gray-200 shadow-sm">

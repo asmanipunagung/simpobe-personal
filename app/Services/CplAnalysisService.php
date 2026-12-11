@@ -15,6 +15,11 @@ class CplAnalysisService
         $totalMhs = count($searchResults);
         $totalCpl = count($listCpl);
 
+        $isPartialScope = (bool) config('simpobe.personal_mode', false);
+        $scopeNote = $isPartialScope
+            ? 'Capaian CPL Parsial — dihitung berdasarkan mata kuliah yang diampu dosen pada periode terpilih (bukan keseluruhan MK Prodi).'
+            : null;
+
         if ($totalMhs === 0 || $totalCpl === 0) {
             return [
                 'summary' => [
@@ -26,6 +31,8 @@ class CplAnalysisService
                     'tuntas_cpl_count' => 0,
                     'persentase_kelulusan_cpl' => 0,
                     'kategori_keseluruhan' => 'Belum Ada Data',
+                    'is_partial_scope' => $isPartialScope,
+                    'scope_note' => $scopeNote,
                 ],
                 'details' => [],
                 'distribusi_mhs' => ['tinggi' => 0, 'sedang' => 0, 'rendah' => 0],
@@ -279,6 +286,8 @@ class CplAnalysisService
                 'tuntas_cpl_count' => $tuntasCplCount,
                 'persentase_kelulusan_cpl' => $persentaseKelulusanCpl,
                 'kategori_keseluruhan' => $kategoriKeseluruhan,
+                'is_partial_scope' => $isPartialScope,
+                'scope_note' => $scopeNote,
             ],
             'details' => $details,
             'distribusi_mhs' => [

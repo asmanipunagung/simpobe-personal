@@ -524,6 +524,9 @@ class PortofolioController extends Controller
         $request->validate([
             'kode_mk' => 'required',
             'angkatan' => 'required',
+            'tahun_akademik' => 'nullable|string|max:15',
+            'semester' => 'nullable|string|max:20',
+            'kelas' => 'nullable|string|max:20',
             'role' => 'required|in:kaprodi,dekan',
             'status' => 'required|in:Pending,Disetujui,Ditolak',
             'catatan' => 'nullable|string',
@@ -531,6 +534,9 @@ class PortofolioController extends Controller
 
         $portofolio = Portofolio::where('kode_mk', $request->kode_mk)
             ->where('angkatan', $request->angkatan)
+            ->when($request->filled('tahun_akademik'), fn ($q) => $q->where('tahun_akademik', $request->tahun_akademik))
+            ->when($request->filled('semester'), fn ($q) => $q->where('semester', $request->semester))
+            ->when($request->filled('kelas'), fn ($q) => $q->where('kelas', $request->kelas))
             ->first();
 
         if (! $portofolio) {

@@ -6,6 +6,11 @@
             </h1>
             <p class="text-gray-600 font-medium italic">Program Studi: {{ $prodi ?? '-' }} | Angkatan: {{ $angkatan ?? '-' }}@if(!empty($kelas)) | Kelas: {{ $kelas }}@endif</p>
             <div class="mt-2 h-1.5 w-40 bg-blue-600 mx-auto rounded-full"></div>
+            @if(config('simpobe.personal_mode'))
+                <div class="mt-4 inline-block px-4 py-2 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-medium">
+                    <strong>Mode Personal (Capaian CPL Parsial):</strong> Nilai CPL dihitung dari mata kuliah yang Anda ampu pada periode terpilih, bukan keseluruhan MK Prodi.
+                </div>
+            @endif
         </div>
 
         @include('livewire.partials._kurikulum-selector')

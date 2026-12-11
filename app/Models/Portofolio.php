@@ -3,12 +3,16 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Portofolio extends Model
 {
     protected $fillable = [
         'kode_mk',
         'angkatan',
+        'tahun_akademik',
+        'semester',
         'kelas',
         'prodi',
         'link_rps',
@@ -44,12 +48,12 @@ class Portofolio extends Model
      */
     public function getVerifikatorInfo(): array
     {
-        $dosenKoordinator = \Illuminate\Support\Facades\DB::table('penilaian_komponens')
+        $dosenKoordinator = DB::table('penilaian_komponens')
             ->where('penilaian_komponens.kode_mk', $this->kode_mk)
             ->where(function ($q) {
                 if ($this->angkatan) {
                     $q->whereExists(function ($sub) {
-                        $sub->select(\Illuminate\Support\Facades\DB::raw(1))
+                        $sub->select(DB::raw(1))
                             ->from('mahasiswas')
                             ->whereColumn('mahasiswas.nim', 'penilaian_komponens.nim')
                             ->where('mahasiswas.angkatan', $this->angkatan);
@@ -116,9 +120,9 @@ class Portofolio extends Model
 
         $this->save();
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('portofolio_verifikasis')) {
+        if (Schema::hasTable('portofolio_verifikasis')) {
             $now = now();
-            \Illuminate\Support\Facades\DB::table('portofolio_verifikasis')->insert([
+            DB::table('portofolio_verifikasis')->insert([
                 'portofolio_id' => $this->id,
                 'kode_mk' => $this->kode_mk,
                 'angkatan' => $this->angkatan,

@@ -23,6 +23,8 @@ class MataKuliah extends Model
         'sks_praktik',
         'prodi',
         'is_pilihan',
+        'kategori_pembelajaran',
+        'is_ampu_personal',
     ];
 
     // Pastikan ini ada di model jika belum didefinisikan di migrasi

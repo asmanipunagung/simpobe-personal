@@ -15,7 +15,18 @@ class Krs extends Model
         'kode_mk',
         'semester',
         'tahun_akademik',
+        'kelas',
+        'nilai_angka',
+        'nilai_huruf',
     ];
+
+    public function scopeForClass($query, string $kodeMk, string $tahunAkademik, string $semester, string $kelas = 'REG')
+    {
+        return $query->where('kode_mk', $kodeMk)
+            ->where('tahun_akademik', $tahunAkademik)
+            ->where('semester', $semester)
+            ->where('kelas', $kelas);
+    }
 
     /**
      * Relasi ke data Mahasiswa

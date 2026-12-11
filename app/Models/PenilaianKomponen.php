@@ -15,6 +15,7 @@ class PenilaianKomponen extends Model
         // Metadata
         'smt',
         'tahun_akademik',
+        'kelas',
 
         // Komponen Nilai
         'kehadiran',
@@ -45,5 +46,13 @@ class PenilaianKomponen extends Model
     public function mahasiswa()
     {
         return $this->belongsTo(Mahasiswa::class, 'nim', 'nim');
+    }
+
+    public function scopeForClass($query, string $kodeMk, string $tahunAkademik, string $semester, string $kelas = 'REG')
+    {
+        return $query->where('kode_mk', $kodeMk)
+            ->where('tahun_akademik', $tahunAkademik)
+            ->where('smt', $semester)
+            ->where('kelas', $kelas);
     }
 }
