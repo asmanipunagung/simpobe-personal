@@ -46,6 +46,9 @@ class SiUndaPersonalSeeder extends Seeder
         $setting->fill([
             'name' => 'SimpOBE Personal — SI UNDA',
             'title' => 'SimpOBE Personal | Program Studi S1 Sistem Informasi UNDA',
+            'logo' => 'logo-sisfo-navbar.png',
+            'university_logo' => 'logo-unda-si.png',
+            'favicon' => 'logo-unda-si.png',
             'description' => 'Ruang kerja OBE pribadi dosen pengampu Program Studi S1 Sistem Informasi, FIKOM Universitas Darwan Ali (berbasis Poekes/simpobe).',
             'meta_description' => 'Manajemen Kurikulum OBE, RPS, Evaluasi CPMK, dan Portofolio Mata Kuliah Prodi S1 Sistem Informasi UNDA.',
         ]);

@@ -18,7 +18,7 @@
                 </div>
                 <div class="flex flex-col">
                     <span class="text-sm font-extrabold text-slate-900 tracking-tight leading-none">SIM<span class="text-indigo-600">POBE</span></span>
-                    <span class="text-[8px] uppercase tracking-widest text-slate-500 font-bold mt-0.5">Universitas Harapan Bangsa</span>
+                    <span class="text-[8px] uppercase tracking-widest text-slate-500 font-bold mt-0.5">{{ config('simpobe.institution.university_name', 'Universitas Darwan Ali') }}</span>
                 </div>
             </div>
 
@@ -47,7 +47,7 @@
 
             <!-- Footer Text -->
             <div class="text-[10px] text-slate-400 relative z-10 font-medium">
-                &copy; {{ date('Y') }} UHB Purwokerto • Hak Cipta Dilindungi.
+                &copy; {{ date('Y') }} {{ config('simpobe.institution.university_short', 'UNDA') }} {{ config('simpobe.institution.city', 'Sampit') }} • Berbasis SIMPOBE.
             </div>
         </div>
 

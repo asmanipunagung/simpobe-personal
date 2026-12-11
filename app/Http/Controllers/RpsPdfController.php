@@ -2,13 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BkMk;
+use App\Models\Cpl;
+use App\Models\CplMk;
+use App\Models\Cpmk;
 use App\Models\Fakultas;
+use App\Models\Mahasiswa;
+use App\Models\MetodePenilaian;
+use App\Models\PemetaanMkCplCpmk;
 use App\Models\Prodi;
 use App\Models\RelasiCapaian;
 use App\Models\Rps;
 use App\Models\SiteSetting;
+use App\Models\SubCpmk;
+use App\Models\User;
 use App\Models\VisiMisi;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use OpenSpout\Common\Entity\Row;
+use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Writer;
 
 class RpsPdfController extends Controller
 {
@@ -120,7 +134,7 @@ class RpsPdfController extends Controller
             })
             ->get();
 
-        $metodePenilaian = \App\Models\MetodePenilaian::with([
+        $metodePenilaian = MetodePenilaian::with([
             'cpmk' => $cpmkConstraint,
             'subCpmk' => $subCpmkConstraint,
         ])
@@ -179,42 +193,42 @@ class RpsPdfController extends Controller
         $pengesahan = false;
 
         // A.7.a CPL
-        $cpl = \App\Models\CplMk::where('kode_mk', $rps->kode_mk)
+        $cpl = CplMk::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
         // A.7.b CPMK
-        $cpmk = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
+        $cpmk = PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+            || RelasiCapaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists()
-            || \App\Models\MetodePenilaian::where('kode_mk', $rps->kode_mk)
+            || MetodePenilaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists();
 
         // A.7.c Sub-CPMK
-        $subCpmk = \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+        $subCpmk = RelasiCapaian::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
         // A.7.d Korelasi CPMK terhadap CPL
-        $korelasi = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
+        $korelasi = PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
             ->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')
             ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+            || RelasiCapaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists();
 
         // A.8 Penilaian
-        $penilaian = \App\Models\MetodePenilaian::where('kode_mk', $rps->kode_mk)
+        $penilaian = MetodePenilaian::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
@@ -224,7 +238,7 @@ class RpsPdfController extends Controller
         // A.10 Uraian Bahan Kajian
         $hasBahanKajianArray = is_array($rps->bahan_kajian) && count(array_filter($rps->bahan_kajian, fn ($bk) => ! empty(trim(strip_tags((string) $bk))))) > 0;
         $hasDetailsMaterials = $rps->details()->whereNotNull('pustaka')->where('pustaka', '!=', '')->exists();
-        $hasBkMk = \App\Models\BkMk::where('kode_mk', $rps->kode_mk)->exists();
+        $hasBkMk = BkMk::where('kode_mk', $rps->kode_mk)->exists();
 
         $bahanKajian = $hasBahanKajianArray || $hasDetailsMaterials || $hasBkMk;
 
@@ -371,7 +385,7 @@ class RpsPdfController extends Controller
             })
             ->get();
 
-        $metodePenilaian = \App\Models\MetodePenilaian::with([
+        $metodePenilaian = MetodePenilaian::with([
             'cpmk' => $cpmkConstraint,
             'subCpmk' => $subCpmkConstraint,
         ])
@@ -387,12 +401,12 @@ class RpsPdfController extends Controller
             })
             ->get();
 
-        $kaprodiUser = \App\Models\User::where('role', 'Kaprodi')
+        $kaprodiUser = User::where('role', 'Kaprodi')
             ->whereHas('profil', function ($query) use ($prodiName, $prodiKode) {
                 $query->where('prodi', $prodiName)
                     ->orWhere('prodi', $prodiKode);
             })->first()
-            ?? \App\Models\User::where('role', 'Kaprodi')->first();
+            ?? User::where('role', 'Kaprodi')->first();
 
         $kaprodiName = $kaprodiUser ? trim(($kaprodiUser->profil?->gelar_depan ? $kaprodiUser->profil->gelar_depan.' ' : '').$kaprodiUser->name.($kaprodiUser->profil?->gelar_belakang ? ', '.$kaprodiUser->profil->gelar_belakang : '')) : null;
         $kaprodiNidn = $kaprodiUser?->profil?->nidn;
@@ -418,18 +432,18 @@ class RpsPdfController extends Controller
         if ($rps->mataKuliah) {
             $identitasMk = ! empty($rps->mataKuliah->kode_mk) && ! empty($rps->mataKuliah->nama_mk) && $rps->mataKuliah->sks > 0 && $rps->mataKuliah->smt > 0;
         }
-        $cpl = \App\Models\CplMk::where('kode_mk', $rps->kode_mk)->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
-        $cpmk = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists()
-            || \App\Models\MetodePenilaian::where('kode_mk', $rps->kode_mk)->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
-        $subCpmk = \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
-        $korelasi = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
-        $penilaian = \App\Models\MetodePenilaian::where('kode_mk', $rps->kode_mk)->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
+        $cpl = CplMk::where('kode_mk', $rps->kode_mk)->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
+        $cpmk = PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists()
+            || RelasiCapaian::where('kode_mk', $rps->kode_mk)->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists()
+            || MetodePenilaian::where('kode_mk', $rps->kode_mk)->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
+        $subCpmk = RelasiCapaian::where('kode_mk', $rps->kode_mk)->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
+        $korelasi = PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists()
+            || RelasiCapaian::where('kode_mk', $rps->kode_mk)->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
+        $penilaian = MetodePenilaian::where('kode_mk', $rps->kode_mk)->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))->exists();
         $deskripsi = ! empty($rps->deskripsi) || ! empty($rps->mataKuliah?->deskripsi);
         $hasBahanKajianArray = is_array($rps->bahan_kajian) && count(array_filter($rps->bahan_kajian, fn ($bk) => ! empty(trim(strip_tags((string) $bk))))) > 0;
         $hasDetailsMaterials = $rps->details()->whereNotNull('pustaka')->where('pustaka', '!=', '')->exists();
-        $hasBkMk = \App\Models\BkMk::where('kode_mk', $rps->kode_mk)->exists();
+        $hasBkMk = BkMk::where('kode_mk', $rps->kode_mk)->exists();
         $bahanKajian = $hasBahanKajianArray || $hasDetailsMaterials || $hasBkMk;
         $pustaka = is_array($rps->pustaka) && count($rps->pustaka) > 0;
         $dosen = $rps->pengampu()->exists();
@@ -588,7 +602,7 @@ class RpsPdfController extends Controller
             $xpath = new \DOMXPath($doc);
 
             // Fetch CPL & CPMK information from RelasiCapaian, PemetaanMkCplCpmk, CplMk, MetodePenilaian
-            $relasiCapaianList = \App\Models\RelasiCapaian::with([
+            $relasiCapaianList = RelasiCapaian::with([
                 'cpl' => $cplConstraint,
                 'cpmk' => $cpmkConstraint,
                 'subCpmk' => $subCpmkConstraint,
@@ -612,7 +626,7 @@ class RpsPdfController extends Controller
                 if (! empty(trim((string) $rel->kode_cpl))) {
                     $desc = $rel->cpl?->deskripsi_cpl;
                     if (! $desc) {
-                        $cplModel = \App\Models\Cpl::where('kode_cpl', $rel->kode_cpl)->first();
+                        $cplModel = Cpl::where('kode_cpl', $rel->kode_cpl)->first();
                         $desc = $cplModel?->deskripsi_cpl ?: $rel->kode_cpl;
                     }
                     $cpls->put($rel->kode_cpl, $desc);
@@ -620,7 +634,7 @@ class RpsPdfController extends Controller
                 if (! empty(trim((string) $rel->kode_cpmk))) {
                     $desc = $rel->cpmk?->deskripsi_cpmk;
                     if (! $desc) {
-                        $cpmkModel = \App\Models\Cpmk::where('kode_cpmk', $rel->kode_cpmk)->first();
+                        $cpmkModel = Cpmk::where('kode_cpmk', $rel->kode_cpmk)->first();
                         $desc = $cpmkModel?->deskripsi_cpmk ?: $rel->kode_cpmk;
                     }
                     $cpmks->put($rel->kode_cpmk, $desc);
@@ -629,7 +643,7 @@ class RpsPdfController extends Controller
 
             // Fallback to PemetaanMkCplCpmk
             if ($cpls->isEmpty() || $cpmks->isEmpty()) {
-                $pemetaanList = \App\Models\PemetaanMkCplCpmk::with(['cpl', 'cpmk'])
+                $pemetaanList = PemetaanMkCplCpmk::with(['cpl', 'cpmk'])
                     ->where('kode_mk', $rps->kode_mk)
                     ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                     ->get();
@@ -638,7 +652,7 @@ class RpsPdfController extends Controller
                     if ($cpls->isEmpty() && ! empty(trim((string) $p->kode_cpl))) {
                         $desc = $p->cpl?->deskripsi_cpl;
                         if (! $desc) {
-                            $cplModel = \App\Models\Cpl::where('kode_cpl', $p->kode_cpl)->first();
+                            $cplModel = Cpl::where('kode_cpl', $p->kode_cpl)->first();
                             $desc = $cplModel?->deskripsi_cpl ?: $p->kode_cpl;
                         }
                         $cpls->put($p->kode_cpl, $desc);
@@ -646,7 +660,7 @@ class RpsPdfController extends Controller
                     if ($cpmks->isEmpty() && ! empty(trim((string) $p->kode_cpmk))) {
                         $desc = $p->cpmk?->deskripsi_cpmk;
                         if (! $desc) {
-                            $cpmkModel = \App\Models\Cpmk::where('kode_cpmk', $p->kode_cpmk)->first();
+                            $cpmkModel = Cpmk::where('kode_cpmk', $p->kode_cpmk)->first();
                             $desc = $cpmkModel?->deskripsi_cpmk ?: $p->kode_cpmk;
                         }
                         $cpmks->put($p->kode_cpmk, $desc);
@@ -656,7 +670,7 @@ class RpsPdfController extends Controller
 
             // Fallback to CplMk if CPL is still empty
             if ($cpls->isEmpty()) {
-                $cplMks = \App\Models\CplMk::with('cpl')
+                $cplMks = CplMk::with('cpl')
                     ->where('kode_mk', $rps->kode_mk)
                     ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                     ->get();
@@ -665,7 +679,7 @@ class RpsPdfController extends Controller
                     if (! empty(trim((string) $cm->kode_cpl))) {
                         $desc = $cm->cpl?->deskripsi_cpl;
                         if (! $desc) {
-                            $cplModel = \App\Models\Cpl::where('kode_cpl', $cm->kode_cpl)->first();
+                            $cplModel = Cpl::where('kode_cpl', $cm->kode_cpl)->first();
                             $desc = $cplModel?->deskripsi_cpl ?: $cm->kode_cpl;
                         }
                         $cpls->put($cm->kode_cpl, $desc);
@@ -675,7 +689,7 @@ class RpsPdfController extends Controller
 
             // Fallback to MetodePenilaian if CPMK is still empty
             if ($cpmks->isEmpty()) {
-                $mpCpmks = \App\Models\MetodePenilaian::with('cpmk')
+                $mpCpmks = MetodePenilaian::with('cpmk')
                     ->where('kode_mk', $rps->kode_mk)
                     ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                     ->get();
@@ -684,7 +698,7 @@ class RpsPdfController extends Controller
                     if (! empty(trim((string) $mp->kode_cpmk))) {
                         $desc = $mp->cpmk?->deskripsi_cpmk;
                         if (! $desc) {
-                            $cpmkModel = \App\Models\Cpmk::where('kode_cpmk', $mp->kode_cpmk)->first();
+                            $cpmkModel = Cpmk::where('kode_cpmk', $mp->kode_cpmk)->first();
                             $desc = $cpmkModel?->deskripsi_cpmk ?: $mp->kode_cpmk;
                         }
                         $cpmks->put($mp->kode_cpmk, $desc);
@@ -728,18 +742,18 @@ class RpsPdfController extends Controller
                 ? trim(($rps->koordinator->profil?->gelar_depan ? $rps->koordinator->profil->gelar_depan.' ' : '').$rps->koordinator->name.($rps->koordinator->profil?->gelar_belakang ? ', '.$rps->koordinator->profil->gelar_belakang : ''))
                 : '-';
 
-            $kaprodiUser = \App\Models\User::where('role', 'Kaprodi')
+            $kaprodiUser = User::where('role', 'Kaprodi')
                 ->whereHas('profil', function ($query) use ($prodiName, $prodiKode) {
                     $query->where('prodi', $prodiName)
                         ->orWhere('prodi', $prodiKode);
                 })->first()
-                ?? \App\Models\User::where('role', 'Kaprodi')->first();
+                ?? User::where('role', 'Kaprodi')->first();
 
             $kaprodiName = $kaprodiUser
                 ? trim(($kaprodiUser->profil?->gelar_depan ? $kaprodiUser->profil->gelar_depan.' ' : '').$kaprodiUser->name.($kaprodiUser->profil?->gelar_belakang ? ', '.$kaprodiUser->profil->gelar_belakang : ''))
                 : '-';
 
-            $siteSetting = \App\Models\SiteSetting::first();
+            $siteSetting = SiteSetting::first();
             $logoUrl = '';
             if ($siteSetting && $siteSetting->university_logo) {
                 $logoUrl = request()->getSchemeAndHttpHost().'/img/'.$siteSetting->university_logo;
@@ -757,7 +771,7 @@ class RpsPdfController extends Controller
             }
             $summaryHtml .= '</td>';
             $summaryHtml .= '<td colspan="5" style="text-align: center; vertical-align: middle; padding: 10px; border: 1px solid #000;">';
-            $summaryHtml .= '<h2 style="margin: 0 0 5px 0; font-size: 14pt; font-weight: bold;">UNIVERSITAS HARAPAN BANGSA</h2>';
+            $summaryHtml .= '<h2 style="margin: 0 0 5px 0; font-size: 14pt; font-weight: bold;">'.e(strtoupper((string) config('simpobe.institution.university_name', 'Universitas Darwan Ali'))).'</h2>';
             $summaryHtml .= '<h3 style="margin: 0 0 5px 0; font-size: 11pt; font-weight: bold; text-transform: uppercase;">'.htmlspecialchars($fakultasName).'</h3>';
             $programLabel = $prodi ? $prodi->program_label : 'Program Sarjana';
             $summaryHtml .= '<h3 style="margin: 0 0 5px 0; font-size: 10pt; font-weight: bold; text-transform: uppercase;">PROGRAM STUDI '.htmlspecialchars($prodiName).' '.htmlspecialchars(strtoupper($programLabel)).'</h3>';
@@ -915,7 +929,7 @@ class RpsPdfController extends Controller
                     } elseif (str_starts_with($item, 'Sub-CPMK')) {
                         $code = explode(' ', $item)[0];
                         if (! isset($subCpmkModelCache[$code])) {
-                            $subCpmkModelCache[$code] = \App\Models\SubCpmk::where('kode_sub_cpmk', $code)
+                            $subCpmkModelCache[$code] = SubCpmk::where('kode_sub_cpmk', $code)
                                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                                 ->when($prodiName, function ($q) use ($prodiName, $prodiKode) {
                                     $q->where(function ($subQ) use ($prodiName, $prodiKode) {
@@ -925,7 +939,7 @@ class RpsPdfController extends Controller
                                         }
                                     });
                                 })
-                                ->first() ?? \App\Models\SubCpmk::where('kode_sub_cpmk', $code)->first();
+                                ->first() ?? SubCpmk::where('kode_sub_cpmk', $code)->first();
                         }
                         $record = $subCpmkModelCache[$code];
                         $results[] = [
@@ -978,7 +992,7 @@ class RpsPdfController extends Controller
             }
 
             // E. Penilaian
-            $metodePenilaian = \App\Models\MetodePenilaian::with([
+            $metodePenilaian = MetodePenilaian::with([
                 'cpmk' => $cpmkConstraint,
                 'subCpmk' => $subCpmkConstraint,
             ])
@@ -995,7 +1009,7 @@ class RpsPdfController extends Controller
                 ->get();
 
             if ($metodePenilaian->isEmpty()) {
-                $metodePenilaian = \App\Models\MetodePenilaian::with(['cpmk', 'subCpmk'])
+                $metodePenilaian = MetodePenilaian::with(['cpmk', 'subCpmk'])
                     ->where('kode_mk', $rps->kode_mk)
                     ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                     ->get();
@@ -1777,7 +1791,7 @@ class RpsPdfController extends Controller
             unset($pharCompress);
 
             // Clean up temporary directory and uncompressed tar
-            \Illuminate\Support\Facades\File::deleteDirectory($tempDir);
+            File::deleteDirectory($tempDir);
             if (file_exists($tmpTar)) {
                 unlink($tmpTar);
             }
@@ -1794,7 +1808,7 @@ class RpsPdfController extends Controller
 
         } catch (\Exception $e) {
             if (file_exists($tempDir)) {
-                \Illuminate\Support\Facades\File::deleteDirectory($tempDir);
+                File::deleteDirectory($tempDir);
             }
             if (file_exists($tmpFile)) {
                 unlink($tmpFile);
@@ -1804,7 +1818,7 @@ class RpsPdfController extends Controller
         }
     }
 
-    public function generateExcelNilaiPanjang(\Illuminate\Http\Request $request, $id)
+    public function generateExcelNilaiPanjang(Request $request, $id)
     {
         $rps = Rps::with([
             'mataKuliah',
@@ -1820,7 +1834,7 @@ class RpsPdfController extends Controller
         $angkatan = $request->query('angkatan');
         $mahasiswaList = collect();
         if ($angkatan) {
-            $mahasiswaList = \App\Models\Mahasiswa::query()
+            $mahasiswaList = Mahasiswa::query()
                 ->where('angkatan', $angkatan)
                 ->where(function ($sub) use ($prodiName, $prodiKode) {
                     $sub->where('prodi', $prodiName)
@@ -1981,35 +1995,35 @@ class RpsPdfController extends Controller
         $headers[] = 'Nilai Huruf';
 
         // Create style objects for column categories
-        $styleIdentity = (new \OpenSpout\Common\Entity\Style\Style)
+        $styleIdentity = (new Style)
             ->setBackgroundColor('FFE2E8F0') // Soft Gray (tailwind slate-200)
             ->setFontBold();
 
-        $styleKehadiran = (new \OpenSpout\Common\Entity\Style\Style)
+        $styleKehadiran = (new Style)
             ->setBackgroundColor('FFE9D8FD') // Soft Purple (tailwind purple-100)
             ->setFontBold();
 
-        $styleTugas = (new \OpenSpout\Common\Entity\Style\Style)
+        $styleTugas = (new Style)
             ->setBackgroundColor('FFE0F2FE') // Soft Blue (tailwind sky-100)
             ->setFontBold();
 
-        $styleQuiz = (new \OpenSpout\Common\Entity\Style\Style)
+        $styleQuiz = (new Style)
             ->setBackgroundColor('FFFEF3C7') // Soft Amber (tailwind amber-100)
             ->setFontBold();
 
-        $stylePraktik = (new \OpenSpout\Common\Entity\Style\Style)
+        $stylePraktik = (new Style)
             ->setBackgroundColor('FFD1FAE5') // Soft Green (tailwind emerald-100)
             ->setFontBold();
 
-        $styleUTS = (new \OpenSpout\Common\Entity\Style\Style)
+        $styleUTS = (new Style)
             ->setBackgroundColor('FFE0E7FF') // Soft Indigo (tailwind indigo-100)
             ->setFontBold();
 
-        $styleUAS = (new \OpenSpout\Common\Entity\Style\Style)
+        $styleUAS = (new Style)
             ->setBackgroundColor('FFFCE7F3') // Soft Pink (tailwind pink-100)
             ->setFontBold();
 
-        $styleFinal = (new \OpenSpout\Common\Entity\Style\Style)
+        $styleFinal = (new Style)
             ->setBackgroundColor('FFFEF08A') // Soft Yellow (tailwind yellow-100)
             ->setFontBold();
 
@@ -2053,7 +2067,7 @@ class RpsPdfController extends Controller
         $columnStyles[$startRecap + 7] = $styleFinal;
 
         $tempFile = tempnam(sys_get_temp_dir(), 'export_').'.xlsx';
-        $writer = new \OpenSpout\Writer\XLSX\Writer;
+        $writer = new Writer;
 
         // Configure column widths
         $options = $writer->getOptions();
@@ -2071,7 +2085,7 @@ class RpsPdfController extends Controller
 
         $writer->openToFile($tempFile);
 
-        $writer->addRow(\OpenSpout\Common\Entity\Row::fromValuesWithStyles($headers, null, $columnStyles));
+        $writer->addRow(Row::fromValuesWithStyles($headers, null, $columnStyles));
 
         $getCategoryFormula = function ($category, $rowNum) use ($categoryCols) {
             $cols = $categoryCols[$category] ?? [];
@@ -2157,7 +2171,7 @@ class RpsPdfController extends Controller
             $rowValues[] = $getNilaiAkhirFormula($currentRowNum);
             $rowValues[] = $getNilaiHurufFormula($currentRowNum);
 
-            $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues($rowValues));
+            $writer->addRow(Row::fromValues($rowValues));
         }
         $writer->close();
 
@@ -2209,42 +2223,42 @@ class RpsPdfController extends Controller
         $pengesahan = false;
 
         // A.7.a CPL
-        $cpl = \App\Models\CplMk::where('kode_mk', $rps->kode_mk)
+        $cpl = CplMk::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
         // A.7.b CPMK
-        $cpmk = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
+        $cpmk = PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+            || RelasiCapaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists()
-            || \App\Models\MetodePenilaian::where('kode_mk', $rps->kode_mk)
+            || MetodePenilaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists();
 
         // A.7.c Sub-CPMK
-        $subCpmk = \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+        $subCpmk = RelasiCapaian::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
         // A.7.d Korelasi CPMK terhadap CPL
-        $korelasi = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
+        $korelasi = PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
             ->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')
             ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+            || RelasiCapaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists();
 
         // A.8 Penilaian
-        $penilaian = \App\Models\MetodePenilaian::where('kode_mk', $rps->kode_mk)
+        $penilaian = MetodePenilaian::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
@@ -2254,7 +2268,7 @@ class RpsPdfController extends Controller
         // A.10 Uraian Bahan Kajian
         $hasBahanKajianArray = is_array($rps->bahan_kajian) && count(array_filter($rps->bahan_kajian, fn ($bk) => ! empty(trim(strip_tags((string) $bk))))) > 0;
         $hasDetailsMaterials = $rps->details()->whereNotNull('pustaka')->where('pustaka', '!=', '')->exists();
-        $hasBkMk = \App\Models\BkMk::where('kode_mk', $rps->kode_mk)->exists();
+        $hasBkMk = BkMk::where('kode_mk', $rps->kode_mk)->exists();
 
         $bahanKajian = $hasBahanKajianArray || $hasDetailsMaterials || $hasBkMk;
 
@@ -2301,12 +2315,12 @@ class RpsPdfController extends Controller
         ];
 
         // Fetch Kaprodi for single prodi
-        $kaprodiUser = \App\Models\User::where('role', 'Kaprodi')
+        $kaprodiUser = User::where('role', 'Kaprodi')
             ->whereHas('profil', function ($query) use ($prodiName, $prodiKode) {
                 $query->where('prodi', $prodiName)
                     ->orWhere('prodi', $prodiKode);
             })->first()
-            ?? \App\Models\User::where('role', 'Kaprodi')->first();
+            ?? User::where('role', 'Kaprodi')->first();
 
         $kaprodiName = $kaprodiUser ? trim(($kaprodiUser->profil?->gelar_depan ? $kaprodiUser->profil->gelar_depan.' ' : '').$kaprodiUser->name.($kaprodiUser->profil?->gelar_belakang ? ', '.$kaprodiUser->profil->gelar_belakang : '')) : null;
         $kaprodiNidn = $kaprodiUser?->profil?->nidn;

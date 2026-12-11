@@ -217,7 +217,7 @@
             {{-- Ganti teks statis Anda dengan ini --}}
             <p class="font-bold">Program Studi {{ $mk->prodi ?? '................' }}</p>
             <p class="font-bold">Fakultas {{ $fakultasName }}</p>
-            <p class="font-bold">Universitas Harapan Bangsa</p>
+            <p class="font-bold">{{ config('simpobe.institution.university_name', 'Universitas Darwan Ali') }}</p>
             <p class="font-bold" style="margin-top: 20px;">Tahun Akademik: {{ $metadata['tahun_akademik'] }}</p>
         </div>
     </div>

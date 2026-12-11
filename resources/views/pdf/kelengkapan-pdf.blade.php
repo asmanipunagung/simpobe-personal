@@ -65,7 +65,7 @@
 </head>
 <body>
     <div class="header">
-        <h2>UNIVERSITAS HARAPAN BANGSA</h2>
+        <h2>{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</h2>
         <div style="font-weight: bold; margin-top: 5px;">CEK KELENGKAPAN DOKUMEN RENCANA PEMBELAJARAN SEMESTER (RPS)</div>
     </div>
 
@@ -239,7 +239,7 @@
     </table>
 
     <div style="margin-top: 40px; float: right; width: 45%; text-align: left;">
-        <div>Purwokerto, {{ $tglPengesahan }}</div>
+        <div>{{ config('simpobe.institution.city', 'Sampit') }}, {{ $tglPengesahan }}</div>
         <div style="font-weight: bold; margin-top: 5px;">Mengesahkan,</div>
         <div style="font-weight: bold;">Ketua Program Studi</div>
         <div style="height: 50px; line-height: 50px; margin-bottom: 5px;">

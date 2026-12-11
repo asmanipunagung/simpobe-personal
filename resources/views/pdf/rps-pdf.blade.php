@@ -709,7 +709,7 @@
     <table style="width: 100%; border-collapse: collapse; border: none; margin: 0; padding: 0;">
         <tr>
             <td style="border: none; padding: 0 0 3px 0; font-size: 8.5pt; color: #2e3e5b; text-align: left; font-family: 'Times New Roman', Times, serif; font-weight: bold; text-transform: uppercase;">
-                UNIVERSITAS HARAPAN BANGSA &mdash; SIMPOBE
+                {{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }} &mdash; SIMPOBE
             </td>
             <td style="border: none; padding: 0 0 3px 0; font-size: 8.5pt; color: #555555; text-align: right; font-family: 'Times New Roman', Times, serif; font-style: italic;">
                 Rencana Pembelajaran Semester (RPS)
@@ -764,12 +764,12 @@
                 <table style="width: auto; float: right; border-collapse: collapse; background-color: #ffffff; color: #000000; font-size: 9pt; font-weight: bold; margin-bottom: 20px;">
                     <tr>
                         <td style="border: 1px solid #000000; padding: 5px 10px;">Badan Penjaminan Mutu Internal</td>
-                        <td style="border: 1px solid #000000; padding: 5px 10px; font-weight: bold;">UHB.FR03.06.02.02</td>
+                        <td style="border: 1px solid #000000; padding: 5px 10px; font-weight: bold;">{{ config('simpobe.institution.qa_code', 'UNDA.FIKOM.SI.RPS') }}</td>
                     </tr>
                 </table>
                 <div style="clear: both; height: 10px;"></div>
                 
-                <div style="font-size: 16pt; font-weight: bold; letter-spacing: 1px; margin-top: 30px; margin-bottom: 30px; font-family: Arial, sans-serif;">UNIVERSITAS HARAPAN BANGSA</div>
+                <div style="font-size: 16pt; font-weight: bold; letter-spacing: 1px; margin-top: 30px; margin-bottom: 30px; font-family: Arial, sans-serif;">{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</div>
                 
                 <div style="background-color: #b5894b; color: #000000; padding: 20px; font-size: 16pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 50px; font-family: Arial, sans-serif;">
                     {{ $rps->mataKuliah->nama_mk ?? 'NAMA MATA KULIAH' }}
@@ -780,7 +780,7 @@
                     <div style="text-transform: uppercase;">PROGRAM STUDI {{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</div>
                     <div style="text-transform: uppercase;">{{ $prodi?->program_label ?? 'PROGRAM SARJANA' }}</div>
                     <div style="text-transform: uppercase;">FAKULTAS {{ $fakultas?->nama_fakultas ?? '-' }}</div>
-                    <div style="text-transform: uppercase;">UNIVERSITAS HARAPAN BANGSA</div>
+                    <div style="text-transform: uppercase;">{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</div>
                     <div style="text-transform: uppercase;">TA. {{ $rps->tahun_ajaran ?? '-' }}</div>
                 </div>
             </td>
@@ -806,10 +806,10 @@
             <!-- QA Box -->
             <div class="manual-qa-box">
                 <span>Badan Penjaminan Mutu Internal</span>
-                <span class="manual-qa-code">UHB.FR03.06.02.02</span>
+                <span class="manual-qa-code">{{ config('simpobe.institution.qa_code', 'UNDA.FIKOM.SI.RPS') }}</span>
             </div>
             
-            <div class="manual-univ-name">UNIVERSITAS HARAPAN BANGSA</div>
+            <div class="manual-univ-name">{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</div>
             
             <div class="manual-gold-banner">
                 <div class="manual-gold-text">{{ $rps->mataKuliah->nama_mk ?? 'NAMA MATA KULIAH' }}</div>
@@ -820,7 +820,7 @@
                 <div>PROGRAM STUDI {{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</div>
                 <div>{{ strtoupper($prodi?->program_label ?? 'PROGRAM SARJANA') }}</div>
                 <div>FAKULTAS {{ $fakultas?->nama_fakultas ?? '-' }}</div>
-                <div>UNIVERSITAS HARAPAN BANGSA</div>
+                <div>{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</div>
                 <div>TA. {{ $rps->tahun_ajaran ?? '-' }}</div>
             </div>
         </div>
@@ -851,11 +851,11 @@
             <table class="qa-box" style="width: auto; border-collapse: collapse; border: none;">
                 <tr>
                     <td style="border: 1px solid #000; border-right: none; padding: 5px 10px;">Badan Penjaminan Mutu Internal</td>
-                    <td style="border: 1px solid #000; padding: 5px 10px; font-weight: bold;">UHB.FR03.06.02.02</td>
+                    <td style="border: 1px solid #000; padding: 5px 10px; font-weight: bold;">{{ config('simpobe.institution.qa_code', 'UNDA.FIKOM.SI.RPS') }}</td>
                 </tr>
             </table>
             
-            <div class="univ-name">UNIVERSITAS HARAPAN BANGSA</div>
+            <div class="univ-name">{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</div>
             
             <div class="gold-banner">
                 <div class="gold-banner-text">{{ $rps->mataKuliah->nama_mk ?? 'NAMA MATA KULIAH' }}</div>
@@ -866,7 +866,7 @@
                 <div style="text-transform: uppercase;">PROGRAM STUDI {{ $displayProdiName ?: ($prodi?->nama_prodi ?? '-') }}</div>
                 <div style="text-transform: uppercase;">{{ $prodi?->program_label ?? 'PROGRAM SARJANA' }}</div>
                 <div style="text-transform: uppercase;">FAKULTAS {{ $fakultas?->nama_fakultas ?? '-' }}</div>
-                <div style="text-transform: uppercase;">UNIVERSITAS HARAPAN BANGSA</div>
+                <div style="text-transform: uppercase;">{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</div>
                 <div style="text-transform: uppercase;">TA. {{ $rps->tahun_ajaran ?? '-' }}</div>
             </div>
         </div>
@@ -877,7 +877,7 @@
 
 <!-- PAGE 2: VISI MISI UNIVERSITAS -->
 <div>
-    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI UNIVERSITAS HARAPAN BANGSA</h2>
+    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI {{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</h2>
     <div class="mt-4" style="margin-top: 20px;">
         <h3 class="font-bold text-gold" style="color: #b5894b; margin-top: 15px;">Visi</h3>
         <div style="text-align: justify;">{!! $visiUniv->visi ?? 'Visi Universitas belum diatur.' !!}</div>
@@ -891,7 +891,7 @@
 
 <!-- PAGE 3: VISI MISI FAKULTAS -->
 <div class="page-break" style="page-break-before: always;">
-    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI FAKULTAS {{ strtoupper($fakultas?->nama_fakultas ?? '') }}<br>UNIVERSITAS HARAPAN BANGSA</h2>
+    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI FAKULTAS {{ strtoupper($fakultas?->nama_fakultas ?? '') }}<br>{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</h2>
     <div class="mt-4" style="margin-top: 20px;">
         <h3 class="font-bold text-gold" style="color: #b5894b; margin-top: 15px;">Visi</h3>
         <div style="text-align: justify;">{!! $visiFakultas->visi ?? 'Visi Fakultas belum diatur.' !!}</div>
@@ -905,7 +905,7 @@
 
 <!-- PAGE 4: VISI MISI PRODI -->
 <div class="page-break" style="page-break-before: always;">
-    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI PROGRAM STUDI {{ strtoupper($displayProdiName ?: ($prodi?->nama_prodi ?? '')) }}<br>FAKULTAS {{ strtoupper($fakultas?->nama_fakultas ?? '') }}<br>UNIVERSITAS HARAPAN BANGSA</h2>
+    <h2 class="text-center font-bold uppercase text-navy" style="text-align: center; color: #2e3e5b;">VISI DAN MISI PROGRAM STUDI {{ strtoupper($displayProdiName ?: ($prodi?->nama_prodi ?? '')) }}<br>FAKULTAS {{ strtoupper($fakultas?->nama_fakultas ?? '') }}<br>{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</h2>
     <div class="mt-4" style="margin-top: 20px;">
         <h3 class="font-bold text-gold" style="color: #b5894b; margin-top: 15px;">Visi</h3>
         <div style="text-align: justify;">{!! $visiProdi->visi ?? 'Visi Prodi belum diatur.' !!}</div>
@@ -929,7 +929,7 @@
                 @endif
             </td>
             <td colspan="5" class="text-center align-middle bg-grey" style="border: 1px solid #000; padding: 10px; vertical-align: middle;">
-                <h2 class="font-bold uppercase text-navy" style="margin: 0; font-size: 15pt; line-height: 1.2;">UNIVERSITAS HARAPAN BANGSA</h2>
+                <h2 class="font-bold uppercase text-navy" style="margin: 0; font-size: 15pt; line-height: 1.2;">{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</h2>
                 <h3 class="font-bold uppercase text-navy" style="margin: 0; font-size: 12pt; line-height: 1.2;">FAKULTAS {{ strtoupper($fakultas?->nama_fakultas ?? '-') }}</h3>
                 <h4 class="font-bold uppercase text-navy" style="margin: 0; font-size: 11pt; line-height: 1.2;">PROGRAM STUDI {{ strtoupper($displayProdiName ?: ($prodi?->nama_prodi ?? '-')) }} {{ strtoupper($prodi?->program_label ?? 'PROGRAM SARJANA') }}</h4>
                 <h5 class="font-bold uppercase text-navy" style="margin: 0; font-size: 10pt; line-height: 1.2; margin-top: 2px;">TA. {{ $rps->tahun_ajaran ?? '-' }}</h5>
@@ -2155,7 +2155,7 @@
 <div class="page-break">
     <div style="font-family: Arial, sans-serif; font-size: 10px; color: #333; line-height: 1.3;">
         <div style="text-align: center; margin-bottom: 15px;">
-            <h2 style="margin: 0; font-size: 13px; text-transform: uppercase; color: #1a365d; font-weight: bold;">UNIVERSITAS HARAPAN BANGSA</h2>
+            <h2 style="margin: 0; font-size: 13px; text-transform: uppercase; color: #1a365d; font-weight: bold;">{{ strtoupper(config('simpobe.institution.university_name', 'Universitas Darwan Ali')) }}</h2>
             <div style="font-weight: bold; margin-top: 3px; font-size: 11px; color: #1a365d;">CEK KELENGKAPAN DOKUMEN RENCANA PEMBELAJARAN SEMESTER (RPS)</div>
         </div>
 
@@ -2322,7 +2322,7 @@
         </table>
 
         <div style="margin-top: 20px; float: right; width: 40%; text-align: left; font-size: 10px;">
-            <div>Purwokerto, {{ $tglPengesahan }}</div>
+            <div>{{ config('simpobe.institution.city', 'Sampit') }}, {{ $tglPengesahan }}</div>
             <div style="font-weight: bold; margin-top: 3px;">Mengesahkan,</div>
             <div style="font-weight: bold;">{{ $verifierTitle ?? 'Ketua Program Studi' }}</div>
             <div style="height: 45px; line-height: 45px; margin-bottom: 5px;">
