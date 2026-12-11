@@ -244,18 +244,23 @@ class KurikulumHtmlImporter
                 $smt = max(1, (int) ($s1['smt'] ?? 1));
                 $isMbkm = str_starts_with(strtoupper($kodeMk), 'SIM36G');
 
+                $mkAttrs = [
+                    'nama_mk' => trim((string) ($s1['nama'] ?? $kodeMk)),
+                    'sks' => $sks,
+                    'smt' => $smt,
+                    'sks_teori' => $isMbkm ? 0 : $sks,
+                    'sks_praktik' => $isMbkm ? $sks : 0,
+                    'is_pilihan' => str_starts_with(strtoupper($kodeMk), 'SIM'),
+                ];
+                if ($hasCol('mata_kuliah', 'kategori_pembelajaran')) {
+                    $mkAttrs['kategori_pembelajaran'] = $isMbkm ? 'mbkm_magang' : 'reguler';
+                }
+
                 MataKuliah::updateOrCreate(
                     $hasCol('mata_kuliah', 'kurikulum_id')
                         ? ['kurikulum_id' => $kurikulum->id, 'kode_mk' => $kodeMk]
                         : ['kode_mk' => $kodeMk],
-                    $scopeAttrs('mata_kuliah', [
-                        'nama_mk' => trim((string) ($s1['nama'] ?? $kodeMk)),
-                        'sks' => $sks,
-                        'smt' => $smt,
-                        'sks_teori' => $isMbkm ? 0 : $sks,
-                        'sks_praktik' => $isMbkm ? $sks : 0,
-                        'is_pilihan' => str_starts_with(strtoupper($kodeMk), 'SIM'),
-                    ])
+                    $scopeAttrs('mata_kuliah', $mkAttrs)
                 );
                 $counts['mk']++;
 
