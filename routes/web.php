@@ -27,18 +27,27 @@ use App\Http\Controllers\RpsPdfController;
 use App\Http\Controllers\SubCpmkController;
 use App\Http\Controllers\TutorialController;
 use App\Http\Controllers\VisitorPageAuthController;
+use App\Livewire\EvaluasiCpmkManager;
+use App\Livewire\KurikulumManager;
+use App\Livewire\PublicKurikulumManager;
+use App\Livewire\RpsList;
+use App\Livewire\RpsManager;
+use App\Livewire\SessionManager;
+use App\Livewire\SiteSettingManager;
+use App\Livewire\VisiMisiManager;
+use App\Livewire\VisitorLogViewer;
 use Illuminate\Support\Facades\Route;
 
 // Rute Publik (Tanpa Login)
 Route::get('/', function () {
     return view('welcome');
 });
-Route::get('/informasi-kurikulum', \App\Livewire\PublicKurikulumManager::class)->name('public.kurikulum');
+Route::get('/informasi-kurikulum', PublicKurikulumManager::class)->name('public.kurikulum');
 Route::get('/panduan', [TutorialController::class, 'index'])->name('tutorial.index');
 Route::get('/panduan/download', [TutorialController::class, 'downloadPdf'])->name('tutorial.pdf');
 Route::get('/rps/{id}/pdf', [RpsPdfController::class, 'generate'])->name('rps.pdf');
 Route::get('/rps/{id}/manual', [RpsPdfController::class, 'generateManual'])->name('rps.manual');
-Route::get('/lihat/pengunjung', \App\Livewire\VisitorLogViewer::class)
+Route::get('/lihat/pengunjung', VisitorLogViewer::class)
     ->middleware('visitor.password')
     ->name('visitors.index');
 Route::post('/lihat/pengunjung', [VisitorPageAuthController::class, 'store'])
@@ -56,57 +65,51 @@ Route::middleware([
     Route::middleware(['auth:sanctum', 'verified'])->get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Route untuk Session Manager (Hanya untuk Level 1)
-    Route::get('/sessions', \App\Livewire\SessionManager::class)
+    Route::get('/sessions', SessionManager::class)
         ->name('session.index'); // Kamu bisa sesuaikan middleware atau cek manual di komponen
 
     // Kelompok Menu Kurikulum OBE
     Route::prefix('kurikulum-obe')->group(function () {
         // Tabel 1 - Tabel 5: Profil & CPL
         Route::resource('pl', PlController::class)->names('pl');
-        Route::resource('cpl-sndikti', CplSndiktiController::class)->names('cpl-sndikti');
         Route::resource('cpl', CplController::class)->names('cpl');
         Route::resource('cpl-pl', CplPlController::class)->names('cpl-pl');
 
         // Tabel 6 - Tabel 7: Bahan Kajian
-        Route::resource('bk', BkController::class)->names('bk');
-        Route::resource('cpl-bk', CplBkController::class)->names('cpl-bk');
+        Route::resource('bk', BkController::class)->only(['index'])->names('bk');
+        Route::resource('cpl-bk', CplBkController::class)->only(['index'])->names('cpl-bk');
 
         // Tabel 8 - Tabel 12: Mata Kuliah & Pemetaan
         Route::resource('mata-kuliah', MataKuliahController::class)->names('mata-kuliah');
-        Route::resource('bk-mk', BkMkController::class)->names('bk-mk');
-        Route::resource('cpl-mk', CplMkController::class)->names('cpl-mk');
-        Route::resource('cplbk-mk', CplBkMkController::class)->names('cplbk-mk');
-        Route::resource('organisasi-mk', OrganisasiMkController::class)->names('organisasi-mk');
+        Route::resource('bk-mk', BkMkController::class)->only(['index'])->names('bk-mk');
+        Route::resource('cpl-mk', CplMkController::class)->only(['index'])->names('cpl-mk');
+        Route::resource('cplbk-mk', CplBkMkController::class)->only(['index'])->names('cplbk-mk');
 
         // Tabel 13 - Tabel 16: CPMK, Sub-CPMK & Penilaian
         Route::resource('cpmk', CpmkController::class)->names('cpmk');
         Route::resource('sub-cpmk', SubCpmkController::class)->names('sub-cpmk');
-        Route::resource('relasi', RelasiCapaianController::class)->names('relasi');
-        Route::resource('metodepenilaian', MetodePenilaianController::class)->names('metodepenilaian');
+        Route::resource('relasi', RelasiCapaianController::class)->only(['index'])->names('relasi');
+        Route::resource('metodepenilaian', MetodePenilaianController::class)->only(['index'])->names('metodepenilaian');
 
         // Tambahan: Ringkasan Kurikulum
-        Route::get('kurikulum', \App\Livewire\KurikulumManager::class)->name('kurikulum.index');
+        Route::get('kurikulum', KurikulumManager::class)->name('kurikulum.index');
     });
 
     // Group Penilaian OBE
     Route::prefix('penilaian-obe')->group(function () {
         // Master Data Mahasiswa
-        Route::resource('mahasiswa', MahasiswaController::class);
+        Route::resource('mahasiswa', MahasiswaController::class)->only(['index']);
 
         // KRS (Kartu Rencana Studi)
-        Route::resource('krs', KrsController::class);
+        Route::resource('krs', KrsController::class)->only(['index']);
 
-        // Proses Nilai & Import
+        // Proses Nilai & Import (diproses melalui Livewire NilaiManager / OpenSpout)
         Route::get('/import-nilai', [PenilaianController::class, 'importForm'])->name('penilaian.import');
-        Route::post('/import-nilai', [PenilaianController::class, 'importProses'])->name('penilaian.import.proses');
 
         // Evaluasi & Laporan
         Route::get('/evaluasi-cpmk', [EvaluasiCpmkController::class, 'index'])->name('penilaian.evaluasi_cpmk');
         // Route baru untuk hasil evaluasi
-        Route::get('/evaluasi-cpmk/hasil', \App\Livewire\EvaluasiCpmkManager::class)->name('penilaian.evaluasi_cpmk_hasil');
-
-        Route::get('/matriks-cpl', [PenilaianController::class, 'matriksCpl'])->name('matriks-cpl');
-        Route::get('/portofolio', [PenilaianController::class, 'portofolio'])->name('portofolio');
+        Route::get('/evaluasi-cpmk/hasil', EvaluasiCpmkManager::class)->name('penilaian.evaluasi_cpmk_hasil');
     });
     // Pastikan bagian ->name(...) sesuai dengan yang dipanggil di view
     Route::get('/penilaian-obe/portofolio', [PortofolioController::class, 'index'])
@@ -121,16 +124,6 @@ Route::middleware([
     // Route untuk download (menggunakan kode_mk dan angkatan)
     Route::match(['get', 'post'], '/portofolio/download/{kode_mk}/{angkatan}', [PortofolioController::class, 'download'])
         ->name('portofolio.download');
-
-    Route::middleware([
-        'auth:sanctum',
-        config('jetstream.auth_session'),
-        'verified',
-    ])->group(function () {
-
-        // ... route dashboard dan lainnya ...
-
-    });
     Route::get('/users/dosen', [DosenController::class, 'index'])->name('users.dosen');
 
     Route::get('/ketercapaian-cpl', [KetercapaianCplController::class, 'index'])->name('cpl.ketercapaian');
@@ -141,17 +134,17 @@ Route::middleware([
     Route::get('/prodi', [ProdiController::class, 'index'])->name('prodi.index');
 
     // Route RPS (Rencana Program Semester)
-    Route::get('/rps', \App\Livewire\RpsList::class)->name('rps.index');
-    Route::get('/rps/create', \App\Livewire\RpsManager::class)->name('rps.create');
-    Route::get('/rps/{id}/edit', \App\Livewire\RpsManager::class)->name('rps.edit');
+    Route::get('/rps', RpsList::class)->name('rps.index');
+    Route::get('/rps/create', RpsManager::class)->name('rps.create');
+    Route::get('/rps/{id}/edit', RpsManager::class)->name('rps.edit');
     Route::get('/rps/{id}/docx', [RpsPdfController::class, 'generateDocx'])->name('rps.docx');
     Route::get('/rps/{id}/mbz', [RpsPdfController::class, 'generateMbz'])->name('rps.mbz');
     Route::get('/rps/{id}/excel-nilai-panjang', [RpsPdfController::class, 'generateExcelNilaiPanjang'])->name('rps.excel-nilai-panjang');
     Route::get('/rps/{id}/kelengkapan-pdf', [RpsPdfController::class, 'generateKelengkapanPdf'])->name('rps.kelengkapan-pdf');
 
     // Route Visi Misi
-    Route::get('/visi-misi', \App\Livewire\VisiMisiManager::class)->name('visi-misi.index');
+    Route::get('/visi-misi', VisiMisiManager::class)->name('visi-misi.index');
 
     // Route Site Settings (hanya untuk Admin level 1)
-    Route::get('/site-settings', \App\Livewire\SiteSettingManager::class)->name('site-settings.index');
+    Route::get('/site-settings', SiteSettingManager::class)->name('site-settings.index');
 });

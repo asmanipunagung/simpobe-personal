@@ -4,10 +4,8 @@ namespace App\Imports;
 
 use App\Models\Krs;
 use App\Models\Mahasiswa;
-use Maatwebsite\Excel\Concerns\ToModel;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
-class NilaiImport implements ToModel, WithHeadingRow
+class NilaiImport
 {
     private function parseDecimalValue(mixed $val): float
     {
