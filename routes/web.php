@@ -138,6 +138,7 @@ Route::middleware([
     Route::get('/rps/create', RpsManager::class)->name('rps.create');
     Route::get('/rps/{id}/edit', RpsManager::class)->name('rps.edit');
     Route::get('/rps/{id}/docx', [RpsPdfController::class, 'generateDocx'])->name('rps.docx');
+    Route::get('/rps/{id}/docx-original', [RpsPdfController::class, 'downloadOriginalDocx'])->name('rps.docx-original');
     Route::get('/rps/{id}/mbz', [RpsPdfController::class, 'generateMbz'])->name('rps.mbz');
     Route::get('/rps/{id}/excel-nilai-panjang', [RpsPdfController::class, 'generateExcelNilaiPanjang'])->name('rps.excel-nilai-panjang');
     Route::get('/rps/{id}/kelengkapan-pdf', [RpsPdfController::class, 'generateKelengkapanPdf'])->name('rps.kelengkapan-pdf');

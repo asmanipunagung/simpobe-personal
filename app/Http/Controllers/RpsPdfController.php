@@ -20,6 +20,7 @@ use App\Models\VisiMisi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Writer\XLSX\Writer;
@@ -300,6 +301,19 @@ class RpsPdfController extends Controller
             'tglDibuat',
             'details'
         );
+    }
+
+    public function downloadOriginalDocx($id)
+    {
+        $rps = Rps::findOrFail($id);
+
+        if (empty($rps->docx_path) || ! Storage::disk('local')->exists($rps->docx_path)) {
+            abort(404, 'Lampiran berkas RPS (.docx) asli tidak ditemukan.');
+        }
+
+        $downloadName = $rps->docx_original_name ?: ('RPS_'.$rps->kode_mk.'.docx');
+
+        return Storage::disk('local')->download($rps->docx_path, $downloadName);
     }
 
     public function generateDocx($id)

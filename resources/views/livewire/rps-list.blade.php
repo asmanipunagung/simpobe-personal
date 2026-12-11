@@ -8,6 +8,12 @@
                 <p class="text-sm text-slate-500 mt-1">Daftar Rencana Program Pembelajaran Semester (RPS) Berbasis OBE</p>
             </div>
             <div class="flex items-center gap-3">
+                <button type="button"
+                        wire:click="openUploadDocxModal"
+                        class="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-xl font-bold text-xs uppercase tracking-widest shadow-sm hover:bg-slate-50 focus:outline-none transition ease-in-out duration-150">
+                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Upload RPS (.docx)
+                </button>
                 <a href="{{ route('rps.create') }}" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-xl font-bold text-xs uppercase tracking-widest shadow-xl hover:from-indigo-500 hover:to-violet-500 focus:outline-none transition ease-in-out duration-150">
                     + Buat RPS Baru
                 </a>
@@ -163,6 +169,13 @@
                                                         class="inline-flex items-center px-1.5 py-0.5 bg-blue-50 border border-blue-200 text-blue-700 rounded-lg font-bold text-[9px] uppercase hover:bg-blue-100 transition-all"
                                                         title="Edit">
                                                          Edit
+                                                     </a>
+                                                 @endif
+                                                 @if(! empty($rps->docx_path))
+                                                     <a href="{{ route('rps.docx-original', $rps->id) }}"
+                                                        class="inline-flex items-center px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg font-bold text-[9px] uppercase hover:bg-emerald-100 transition-all"
+                                                        title="Unduh DOCX Asli ({{ $rps->docx_original_name ?? 'RPS.docx' }})">
+                                                         DOCX Asli
                                                      </a>
                                                  @endif
                                                  <button type="button" 
@@ -1110,6 +1123,59 @@
                 <x-secondary-button wire:click="closeKelengkapanModal" wire:loading.attr="disabled">
                     {{ __('Tutup') }}
                 </x-secondary-button>
+            </div>
+        </x-slot>
+    </x-dialog-modal>
+
+    <!-- Upload & Import RPS DOCX Modal -->
+    <x-dialog-modal wire:model.live="showUploadDocxModal" maxWidth="lg">
+        <x-slot name="title">
+            <span class="font-bold text-slate-800">Upload &amp; Impor RPS dari Word (.docx)</span>
+        </x-slot>
+
+        <x-slot name="content">
+            <div class="space-y-4 text-sm text-slate-600">
+                <p class="text-xs text-slate-500">
+                    Unggah berkas RPS standar SI UNDA (.docx). Sistem akan mengekstrak deskripsi MK, bahan kajian, pustaka, dan jadwal 16 pertemuan secara otomatis sekaligus menyimpan berkas <strong>.docx asli</strong> sebagai lampiran.
+                </p>
+
+                <div>
+                    <x-label for="docxFile" value="Berkas RPS (.docx)" class="font-bold text-xs" />
+                    <input id="docxFile" type="file" wire:model="docxFile" accept=".docx"
+                           class="mt-1 block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+                    <x-input-error for="docxFile" class="mt-1" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <x-label for="docxTahunAjaran" value="Tahun Ajaran" class="font-bold text-xs" />
+                        <x-input id="docxTahunAjaran" type="text" wire:model="docxTahunAjaran" placeholder="2026/2027" class="mt-1 block w-full text-xs" />
+                        <x-input-error for="docxTahunAjaran" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <x-label for="docxKodeMk" value="Kode MK (Opsional — Auto-deteksi)" class="font-bold text-xs" />
+                        <select id="docxKodeMk" wire:model="docxKodeMk" class="mt-1 block w-full rounded-md border-gray-300 text-xs shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="">-- Deteksi Otomatis dari DOCX --</option>
+                            @foreach($allMataKuliahs as $mkOpt)
+                                <option value="{{ $mkOpt->kode_mk }}">{{ $mkOpt->kode_mk }} — {{ $mkOpt->nama_mk }}</option>
+                            @endforeach
+                        </select>
+                        <x-input-error for="docxKodeMk" class="mt-1" />
+                    </div>
+                </div>
+            </div>
+        </x-slot>
+
+        <x-slot name="footer">
+            <div class="flex items-center justify-end gap-2">
+                <x-secondary-button wire:click="closeUploadDocxModal" wire:loading.attr="disabled">
+                    Batal
+                </x-secondary-button>
+                <x-button wire:click="importDocxRps" wire:loading.attr="disabled" wire:target="docxFile,importDocxRps">
+                    <span wire:loading.remove wire:target="importDocxRps">Upload &amp; Impor</span>
+                    <span wire:loading wire:target="importDocxRps">Memproses...</span>
+                </x-button>
             </div>
         </x-slot>
     </x-dialog-modal>

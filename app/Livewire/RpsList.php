@@ -2,18 +2,32 @@
 
 namespace App\Livewire;
 
+use App\Models\BkMk;
+use App\Models\CplMk;
 use App\Models\Fakultas;
+use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
+use App\Models\MetodePenilaian;
+use App\Models\PemetaanMkCplCpmk;
 use App\Models\Prodi;
+use App\Models\RelasiCapaian;
 use App\Models\Rps;
+use App\Models\RpsReviewLog;
 use App\Models\User;
+use App\Models\VisiMisi;
+use App\Services\RpsDocxImporter;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Throwable;
 
 class RpsList extends Component
 {
-    use WithPagination;
+    use WithFileUploads, WithPagination;
 
     public string $search = '';
 
@@ -71,6 +85,15 @@ class RpsList extends Component
     public string $downloadAngkatan = '';
 
     public array $angkatanList = [];
+
+    // Upload & Import RPS DOCX properties
+    public bool $showUploadDocxModal = false;
+
+    public $docxFile = null;
+
+    public string $docxTahunAjaran = '2026/2027';
+
+    public string $docxKodeMk = '';
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -183,7 +206,7 @@ class RpsList extends Component
         }
 
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($rps) {
+            DB::transaction(function () use ($rps) {
                 // Replicate base RPS record
                 $newRps = $rps->replicate();
                 $newRps->tahun_ajaran = $this->duplicateTahunAjaran;
@@ -264,7 +287,7 @@ class RpsList extends Component
         $rps->save();
 
         // Log review history
-        \App\Models\RpsReviewLog::create([
+        RpsReviewLog::create([
             'rps_id' => $rps->id,
             'user_id' => auth()->user()->id,
             'status' => $rps->status_konfirmasi,
@@ -329,7 +352,7 @@ class RpsList extends Component
         $rps->save();
 
         // Log review history
-        \App\Models\RpsReviewLog::create([
+        RpsReviewLog::create([
             'rps_id' => $rps->id,
             'user_id' => auth()->user()->id,
             'status' => $this->konfirmasiStatus,
@@ -344,7 +367,7 @@ class RpsList extends Component
     {
         $this->downloadRpsId = $id;
         $this->showDownloadModal = true;
-        $this->angkatanList = \App\Models\Mahasiswa::query()
+        $this->angkatanList = Mahasiswa::query()
             ->whereNotNull('angkatan')
             ->where('angkatan', '!=', '')
             ->distinct()
@@ -428,7 +451,7 @@ class RpsList extends Component
         $cover = true;
 
         // A.2 Visi & Misi Univ
-        $visiMisiUniv = \App\Models\VisiMisi::where('tipe', 'Universitas')
+        $visiMisiUniv = VisiMisi::where('tipe', 'Universitas')
             ->whereNotNull('visi')->where('visi', '!=', '')
             ->exists();
 
@@ -436,13 +459,13 @@ class RpsList extends Component
         $prodi = Prodi::current();
         $fakultasId = $prodi?->fakultas_id ?? Fakultas::current()?->id;
 
-        $visiMisiFak = \App\Models\VisiMisi::where('tipe', 'Fakultas')
+        $visiMisiFak = VisiMisi::where('tipe', 'Fakultas')
             ->when($fakultasId, fn ($q) => $q->where('fakultas_id', $fakultasId))
             ->whereNotNull('visi')->where('visi', '!=', '')
             ->exists();
 
         // A.4 Visi & Misi Prodi
-        $visiMisiProdi = \App\Models\VisiMisi::where('tipe', 'Prodi')
+        $visiMisiProdi = VisiMisi::where('tipe', 'Prodi')
             ->whereNotNull('visi')->where('visi', '!=', '')
             ->exists();
 
@@ -456,42 +479,42 @@ class RpsList extends Component
         $pengesahan = (bool) $rps->konfirmasi_kaprodi;
 
         // A.7.a CPL
-        $cpl = \App\Models\CplMk::where('kode_mk', $rps->kode_mk)
+        $cpl = CplMk::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
         // A.7.b CPMK
-        $cpmk = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
+        $cpmk = PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+            || RelasiCapaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists()
-            || \App\Models\MetodePenilaian::where('kode_mk', $rps->kode_mk)
+            || MetodePenilaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists();
 
         // A.7.c Sub-CPMK
-        $subCpmk = \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+        $subCpmk = RelasiCapaian::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
         // A.7.d Korelasi CPMK terhadap CPL
-        $korelasi = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
+        $korelasi = PemetaanMkCplCpmk::where('kode_mk', $rps->kode_mk)
             ->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')
             ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $rps->kode_mk)
+            || RelasiCapaian::where('kode_mk', $rps->kode_mk)
                 ->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists();
 
         // A.8 Penilaian
-        $penilaian = \App\Models\MetodePenilaian::where('kode_mk', $rps->kode_mk)
+        $penilaian = MetodePenilaian::where('kode_mk', $rps->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
@@ -501,7 +524,7 @@ class RpsList extends Component
         // A.10 Uraian Bahan Kajian
         $hasBahanKajianArray = is_array($rps->bahan_kajian) && count(array_filter($rps->bahan_kajian, fn ($bk) => ! empty(trim(strip_tags((string) $bk))))) > 0;
         $hasDetailsMaterials = $rps->details()->whereNotNull('pustaka')->where('pustaka', '!=', '')->exists();
-        $hasBkMk = \App\Models\BkMk::where('kode_mk', $rps->kode_mk)->exists();
+        $hasBkMk = BkMk::where('kode_mk', $rps->kode_mk)->exists();
 
         $bahanKajian = $hasBahanKajianArray || $hasDetailsMaterials || $hasBkMk;
 
@@ -531,7 +554,7 @@ class RpsList extends Component
             $rps->save();
 
             // Log review history
-            \App\Models\RpsReviewLog::create([
+            RpsReviewLog::create([
                 'rps_id' => $rps->id,
                 'user_id' => auth()->user() ? auth()->user()->id : $rps->koordinator_id,
                 'status' => 'Disetujui',
@@ -565,51 +588,100 @@ class RpsList extends Component
         $this->isKelengkapanLengkap = ! in_array(false, $this->kelengkapanDetails, true) && (bool) $rps->distribusi_scalsa;
     }
 
+    public function openUploadDocxModal(): void
+    {
+        $this->reset(['docxFile', 'docxKodeMk']);
+        $this->docxTahunAjaran = $this->filterTahunAjaran !== '' ? $this->filterTahunAjaran : '2026/2027';
+        $this->resetErrorBag();
+        $this->showUploadDocxModal = true;
+    }
+
+    public function closeUploadDocxModal(): void
+    {
+        $this->showUploadDocxModal = false;
+        $this->reset(['docxFile', 'docxKodeMk']);
+    }
+
+    public function importDocxRps(RpsDocxImporter $importer): void
+    {
+        $this->validate([
+            'docxFile' => 'required|file|mimes:docx,zip|max:15360',
+            'docxTahunAjaran' => 'required|string|max:20',
+            'docxKodeMk' => 'nullable|string|max:50',
+        ], [
+            'docxFile.required' => 'Pilih berkas RPS (.docx) terlebih dahulu.',
+            'docxFile.mimes' => 'Format berkas harus Word (.docx).',
+            'docxFile.max' => 'Ukuran berkas maksimal 15 MB.',
+        ]);
+
+        try {
+            $rps = $importer->importFromFile(
+                $this->docxFile->getRealPath(),
+                $this->docxKodeMk !== '' ? $this->docxKodeMk : null,
+                trim($this->docxTahunAjaran),
+                auth()->user(),
+                $this->docxFile->getClientOriginalName()
+            );
+
+            $jumlahPertemuan = $rps->details()->count();
+            $totalBobot = (float) $rps->details()->sum('bobot');
+
+            session()->flash(
+                'message',
+                "RPS {$rps->kode_mk} ({$rps->tahun_ajaran}) berhasil diimpor dari DOCX ({$jumlahPertemuan} pertemuan, total bobot {$totalBobot}%) dan lampiran asli tersimpan."
+            );
+            $this->closeUploadDocxModal();
+        } catch (Throwable $e) {
+            session()->flash('error', 'Gagal mengimpor RPS DOCX: '.$e->getMessage());
+            $this->closeUploadDocxModal();
+        }
+    }
+
     public function render(): View
     {
         // Programmatic schema update & data migration
-        if (\Illuminate\Support\Facades\Schema::hasTable('rps')) {
-            if (! \Illuminate\Support\Facades\Schema::hasColumn('rps', 'tahun_ajaran')) {
-                \Illuminate\Support\Facades\Schema::table('rps', function (\Illuminate\Database\Schema\Blueprint $table) {
+        if (Schema::hasTable('rps')) {
+            if (! Schema::hasColumn('rps', 'tahun_ajaran')) {
+                Schema::table('rps', function (Blueprint $table) {
                     $table->string('tahun_ajaran')->nullable()->after('user_id');
                 });
-                \Illuminate\Support\Facades\DB::table('rps')->whereNull('tahun_ajaran')->update(['tahun_ajaran' => '2025/2026']);
+                DB::table('rps')->whereNull('tahun_ajaran')->update(['tahun_ajaran' => '2025/2026']);
             } else {
-                \Illuminate\Support\Facades\DB::table('rps')
+                DB::table('rps')
                     ->where(function ($q) {
                         $q->whereNull('tahun_ajaran')->orWhere('tahun_ajaran', '');
                     })
                     ->update(['tahun_ajaran' => '2025/2026']);
             }
 
-            if (! \Illuminate\Support\Facades\Schema::hasColumn('rps', 'konfirmasi_kaprodi')) {
-                \Illuminate\Support\Facades\Schema::table('rps', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasColumn('rps', 'konfirmasi_kaprodi')) {
+                Schema::table('rps', function (Blueprint $table) {
                     $table->boolean('konfirmasi_kaprodi')->default(false)->after('tahun_ajaran');
                 });
             }
 
-            if (! \Illuminate\Support\Facades\Schema::hasColumn('rps', 'status_konfirmasi')) {
-                \Illuminate\Support\Facades\Schema::table('rps', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasColumn('rps', 'status_konfirmasi')) {
+                Schema::table('rps', function (Blueprint $table) {
                     $table->string('status_konfirmasi')->default('Pending')->after('konfirmasi_kaprodi');
                 });
-                \Illuminate\Support\Facades\DB::table('rps')->where('konfirmasi_kaprodi', true)->update(['status_konfirmasi' => 'Disetujui']);
-                \Illuminate\Support\Facades\DB::table('rps')->where('konfirmasi_kaprodi', false)->update(['status_konfirmasi' => 'Pending']);
+                DB::table('rps')->where('konfirmasi_kaprodi', true)->update(['status_konfirmasi' => 'Disetujui']);
+                DB::table('rps')->where('konfirmasi_kaprodi', false)->update(['status_konfirmasi' => 'Pending']);
             }
 
-            if (! \Illuminate\Support\Facades\Schema::hasColumn('rps', 'catatan_revisi')) {
-                \Illuminate\Support\Facades\Schema::table('rps', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasColumn('rps', 'catatan_revisi')) {
+                Schema::table('rps', function (Blueprint $table) {
                     $table->text('catatan_revisi')->nullable()->after('status_konfirmasi');
                 });
             }
 
-            if (! \Illuminate\Support\Facades\Schema::hasColumn('rps', 'integrasi_penelitian')) {
-                \Illuminate\Support\Facades\Schema::table('rps', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasColumn('rps', 'integrasi_penelitian')) {
+                Schema::table('rps', function (Blueprint $table) {
                     $table->boolean('integrasi_penelitian')->default(false)->after('pustaka');
                 });
             }
 
-            if (! \Illuminate\Support\Facades\Schema::hasColumn('rps', 'integrasi_pkm')) {
-                \Illuminate\Support\Facades\Schema::table('rps', function (\Illuminate\Database\Schema\Blueprint $table) {
+            if (! Schema::hasColumn('rps', 'integrasi_pkm')) {
+                Schema::table('rps', function (Blueprint $table) {
                     $table->boolean('integrasi_pkm')->default(false)->after('integrasi_penelitian');
                 });
             }

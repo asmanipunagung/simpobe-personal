@@ -30,6 +30,8 @@ class Rps extends Model
         'catatan_revisi',
         'distribusi_scalsa',
         'jadwal_settings',
+        'docx_path',
+        'docx_original_name',
     ];
 
     protected $casts = [
@@ -153,42 +155,42 @@ class Rps extends Model
         $pengesahan = (bool) $this->konfirmasi_kaprodi;
 
         // A.7.a CPL
-        $cpl = \App\Models\CplMk::where('kode_mk', $this->kode_mk)
+        $cpl = CplMk::where('kode_mk', $this->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
         // A.7.b CPMK
-        $cpmk = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $this->kode_mk)
+        $cpmk = PemetaanMkCplCpmk::where('kode_mk', $this->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $this->kode_mk)
+            || RelasiCapaian::where('kode_mk', $this->kode_mk)
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists()
-            || \App\Models\MetodePenilaian::where('kode_mk', $this->kode_mk)
+            || MetodePenilaian::where('kode_mk', $this->kode_mk)
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists();
 
         // A.7.c Sub-CPMK
-        $subCpmk = \App\Models\RelasiCapaian::where('kode_mk', $this->kode_mk)
+        $subCpmk = RelasiCapaian::where('kode_mk', $this->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
         // A.7.d Korelasi CPMK terhadap CPL
-        $korelasi = \App\Models\PemetaanMkCplCpmk::where('kode_mk', $this->kode_mk)
+        $korelasi = PemetaanMkCplCpmk::where('kode_mk', $this->kode_mk)
             ->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')
             ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists()
-            || \App\Models\RelasiCapaian::where('kode_mk', $this->kode_mk)
+            || RelasiCapaian::where('kode_mk', $this->kode_mk)
                 ->whereNotNull('kode_cpl')->where('kode_cpl', '!=', '')
                 ->whereNotNull('kode_cpmk')->where('kode_cpmk', '!=', '')
                 ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                 ->exists();
 
         // A.8 Penilaian
-        $penilaian = \App\Models\MetodePenilaian::where('kode_mk', $this->kode_mk)
+        $penilaian = MetodePenilaian::where('kode_mk', $this->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->exists();
 
@@ -198,7 +200,7 @@ class Rps extends Model
         // A.10 Uraian Bahan Kajian
         $hasBahanKajianArray = is_array($this->bahan_kajian) && count(array_filter($this->bahan_kajian, fn ($bk) => ! empty(trim(strip_tags((string) $bk))))) > 0;
         $hasDetailsMaterials = $this->details()->whereNotNull('pustaka')->where('pustaka', '!=', '')->exists();
-        $hasBkMk = \App\Models\BkMk::where('kode_mk', $this->kode_mk)->exists();
+        $hasBkMk = BkMk::where('kode_mk', $this->kode_mk)->exists();
 
         $bahanKajian = $hasBahanKajianArray || $hasDetailsMaterials || $hasBkMk;
 
