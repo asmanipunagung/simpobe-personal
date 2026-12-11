@@ -32,10 +32,10 @@
             <select onchange="updateFilters('status', this.value);" 
                 class="w-full py-2 px-3 border border-gray-300 rounded-lg text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 <option value="">-- Semua Status --</option>
-                <option value="Sudah Direvisi" {{ ($filterStatus ?? '') == 'Sudah Direvisi' ? 'selected' : '' }}>⚡ Sudah Direvisi (Siap Diperiksa)</option>
+                <option value="Sudah Direvisi" {{ ($filterStatus ?? '') == 'Sudah Direvisi' ? 'selected' : '' }}>Sudah Direvisi (Siap Diperiksa)</option>
                 <option value="Pending" {{ ($filterStatus ?? '') == 'Pending' ? 'selected' : '' }}>👀 Pending (Siap Diperiksa)</option>
                 <option value="Ditolak" {{ ($filterStatus ?? '') == 'Ditolak' ? 'selected' : '' }}>⏳ Ditolak (Proses Perbaikan Dosen)</option>
-                <option value="Disetujui" {{ ($filterStatus ?? '') == 'Disetujui' ? 'selected' : '' }}>✅ Disetujui</option>
+                <option value="Disetujui" {{ ($filterStatus ?? '') == 'Disetujui' ? 'selected' : '' }}>Disetujui</option>
             </select>
         </div>
 
@@ -252,7 +252,7 @@
 
                     @if($statusK === 'Sudah Direvisi')
                         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-indigo-100 text-indigo-800 border border-indigo-200">
-                            ⚡ Siap Diperiksa
+                            Siap Diperiksa
                         </span>
                     @elseif($statusK === 'Pending')
                         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-200">
@@ -264,7 +264,7 @@
                         </span>
                     @elseif($statusK === 'Disetujui')
                         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            ✅ Disetujui
+                            Disetujui
                         </span>
                     @endif
                 </div>
@@ -313,7 +313,7 @@
 
                     @if($statusD === 'Sudah Direvisi')
                         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-indigo-100 text-indigo-800 border border-indigo-200">
-                            ⚡ Siap Diperiksa
+                            Siap Diperiksa
                         </span>
                     @elseif($statusD === 'Pending')
                         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-200">
@@ -325,7 +325,7 @@
                         </span>
                     @elseif($statusD === 'Disetujui')
                         <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            ✅ Disetujui
+                            Disetujui
                         </span>
                     @endif
                 </div>

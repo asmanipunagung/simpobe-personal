@@ -271,7 +271,7 @@
 
                                                @if($status === 'Sudah Direvisi')
                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-black bg-indigo-100 text-indigo-800 border border-indigo-200 shadow-xs">
-                                                       ⚡ Siap Diperiksa
+                                                       Siap Diperiksa
                                                    </span>
                                                @elseif($status === 'Pending')
                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-200 shadow-xs">
@@ -283,7 +283,7 @@
                                                    </span>
                                                @elseif($status === 'Disetujui')
                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                       ✅ Disetujui
+                                                       Disetujui
                                                    </span>
                                                @endif
                                           </div>

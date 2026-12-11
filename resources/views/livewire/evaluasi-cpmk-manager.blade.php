@@ -104,7 +104,7 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             </div>
             <div>
-                <h3 class="text-sm font-bold text-emerald-900">✅ Portofolio Telah Disetujui Sepenuhnya</h3>
+                <h3 class="text-sm font-bold text-emerald-900">Portofolio Telah Disetujui Sepenuhnya</h3>
                 <p class="text-xs text-emerald-700 mt-0.5">
                     Disetujui oleh Kaprodi @if($verified_kaprodi_at) ({{ $verified_kaprodi_at }}) @endif 
                     dan Dekan @if($verified_dekan_at) ({{ $verified_dekan_at }}) @endif.
@@ -580,7 +580,7 @@
                             wire:loading.attr="disabled"
                             wire:confirm="Apakah Anda yakin telah menyelesaikan seluruh perbaikan dan ingin mengajukan ulang portofolio ini?"
                             class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs transition shadow-xs cursor-pointer shrink-0">
-                        ⚡ Tandai & Ajukan Ulang
+                        Tandai & Ajukan Ulang
                     </button>
                 </div>
             </div>
@@ -858,7 +858,7 @@
             wire:target="submitPortofolioRevision"
             wire:confirm="Apakah Anda yakin telah menyelesaikan seluruh perbaikan dan ingin mengajukan ulang portofolio ini?"
             class="ml-2 inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest transition shadow-sm disabled:opacity-50">
-            <span wire:loading.remove wire:target="submitPortofolioRevision">⚡ Tandai Selesai & Ajukan Ulang</span>
+            <span wire:loading.remove wire:target="submitPortofolioRevision">Tandai Selesai & Ajukan Ulang</span>
             <span wire:loading wire:target="submitPortofolioRevision" class="inline-flex items-center gap-1.5">
                 <svg class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>

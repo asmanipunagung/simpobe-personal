@@ -1024,7 +1024,7 @@
                 {{-- Weekly Plan Table --}}
                 <div class="mb-2 flex items-center justify-between px-1">
                     <span class="text-[11px] text-slate-500 font-medium">
-                        💡 <span class="font-bold text-indigo-700">Tips Geser Isian:</span> Tahan & geser ikon kursor drag <span class="inline-flex items-center px-1.5 py-0.5 bg-slate-200 text-slate-700 font-black rounded border border-slate-300"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg></span> pada Kolom Aksi untuk memindahkan isian 3 kolom (Sub-CPMK, Pengampu, & Lengkapi) ke minggu lain tanpa mengubah urutan tanggal & minggu.
+                        <span class="font-bold text-indigo-700">Tips Geser Isian:</span> Tahan & geser ikon kursor drag <span class="inline-flex items-center px-1.5 py-0.5 bg-slate-200 text-slate-700 font-black rounded border border-slate-300"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg></span> pada Kolom Aksi untuk memindahkan isian 3 kolom (Sub-CPMK, Pengampu, & Lengkapi) ke minggu lain tanpa mengubah urutan tanggal & minggu.
                     </span>
                 </div>
                 <div class="overflow-x-auto rounded-xl border border-slate-200">
@@ -1430,7 +1430,7 @@
                                 </div>
                             @elseif($grandTotalBobot < 100)
                                 <div class="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 p-2 rounded-xl text-center">
-                                    💡 Total bobot saat ini {{ $grandTotalBobot }}%. Masih kurang {{ 100 - $grandTotalBobot }}% untuk mencapai 100%.
+                                    Total bobot saat ini {{ $grandTotalBobot }}%. Masih kurang {{ 100 - $grandTotalBobot }}% untuk mencapai 100%.
                                 </div>
                             @else
                                 <div class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2 rounded-xl text-center">

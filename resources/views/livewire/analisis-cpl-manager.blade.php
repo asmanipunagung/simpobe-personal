@@ -385,7 +385,7 @@
                                 <strong>Rencana Tindakan:</strong> {{ $rtl['tindakan'] }}
                             </p>
                             <div class="text-[11px] text-emerald-700 bg-emerald-50/60 p-1.5 rounded border border-emerald-100 font-medium">
-                                🎯 <strong>Target Output:</strong> {{ $rtl['target'] }}
+                                <strong>Target Output:</strong> {{ $rtl['target'] }}
                             </div>
                         </div>
                         @endforeach

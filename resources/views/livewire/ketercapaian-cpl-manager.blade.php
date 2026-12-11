@@ -294,7 +294,7 @@
 
                 <!-- Frekuensi Komponen Penilaian Belum Tercapai -->
                 <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-lg">
-                    <span class="text-[11px] font-bold text-slate-700 uppercase block mb-2">🎯 Frekuensi Komponen Penilaian Belum Tercapai (&lt;40):</span>
+                    <span class="text-[11px] font-bold text-slate-700 uppercase block mb-2">Frekuensi Komponen Penilaian Belum Tercapai (&lt;40):</span>
                     <div class="grid grid-cols-2 gap-2">
                         @foreach($analisisData['unachieved_summary']['top_failed_components'] as $compName => $compCnt)
                         <div class="p-2.5 bg-white rounded border border-rose-100 flex items-center justify-between">
@@ -451,7 +451,7 @@
                     <strong>Rencana Tindakan:</strong> {{ $rtl['tindakan'] }}
                 </p>
                 <div class="text-[11px] text-emerald-700 bg-emerald-50/60 p-2 rounded border border-emerald-100 font-medium">
-                    🎯 <strong>Target Output:</strong> {{ $rtl['target'] }}
+                    <strong>Target Output:</strong> {{ $rtl['target'] }}
                 </div>
             </div>
             @endforeach

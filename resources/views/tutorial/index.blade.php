@@ -347,7 +347,7 @@
                 <div class="bg-gradient-to-r from-rose-50 via-amber-50 to-indigo-50 border border-rose-200 rounded-2xl p-5 space-y-3 text-xs shadow-2xs">
                     <div class="flex items-center justify-between">
                         <span class="font-extrabold text-rose-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                            ⚡ Urutan Cepat Pengisian Section 2 (Rancangan Perkuliahan):
+                            Urutan Cepat Pengisian Section 2 (Rancangan Perkuliahan):
                         </span>
                         <span class="px-2.5 py-1 bg-rose-600 text-white font-extrabold rounded-lg text-[10px]">Paling Cepat & Akurat</span>
                     </div>
