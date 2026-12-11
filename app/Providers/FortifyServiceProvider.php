@@ -48,7 +48,8 @@ class FortifyServiceProvider extends ServiceProvider
             $user = User::query()
                 ->whereRaw('LOWER(email) = ?', [$identifier])
                 ->when(! str_contains($identifier, '@'), function (Builder $query) use ($identifier): void {
-                    $query->orWhereRaw('LOWER(email) = ?', [$identifier.'@simpobe.ac.id']);
+                    $query->orWhereRaw('LOWER(email) = ?', [$identifier.'@simpobe.ac.id'])
+                        ->orWhereRaw('LOWER(email) = ?', [$identifier.'@si-unda.local']);
                 })
                 ->first();
 

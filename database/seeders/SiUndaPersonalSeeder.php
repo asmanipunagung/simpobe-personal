@@ -80,7 +80,7 @@ class SiUndaPersonalSeeder extends Seeder
             ]
         );
 
-        $ownerEmail = (string) config('simpobe.owner.email', 'agung@si-unda.local');
+        $ownerEmail = (string) config('simpobe.owner.email', 'agoeng@si-unda.local');
         $ownerName = (string) config('simpobe.owner.name', 'Agung Purwanto, M.Kom.');
         $ownerPassword = (string) config('simpobe.owner.password', 'password123');
         $ownerNuptk = (string) config('simpobe.owner.nuptk', '1146760661130213');

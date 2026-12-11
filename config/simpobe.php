@@ -16,7 +16,7 @@ return [
 
     'owner' => [
         'name' => env('SIMPOBE_OWNER_NAME', 'Agung Purwanto, M.Kom.'),
-        'email' => env('SIMPOBE_OWNER_EMAIL', 'agung@si-unda.local'),
+        'email' => env('SIMPOBE_OWNER_EMAIL', 'agoeng@si-unda.local'),
         'password' => env('SIMPOBE_OWNER_PASSWORD', 'password123'),
         'nuptk' => env('SIMPOBE_OWNER_NUPTK', '1146760661130213'),
     ],

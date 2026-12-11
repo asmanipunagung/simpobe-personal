@@ -36,7 +36,7 @@ class SiUndaPersonalSeederTest extends TestCase
 
         $owner = User::firstOrFail();
         $this->assertSame('Agung Purwanto, M.Kom.', $owner->name);
-        $this->assertSame('agung@si-unda.local', $owner->email);
+        $this->assertSame('agoeng@si-unda.local', $owner->email);
         $this->assertSame(1, (int) $owner->level);
         $this->assertSame('kaprodi', $owner->role);
         $this->assertTrue(Hash::check('password123', $owner->password));
@@ -49,5 +49,12 @@ class SiUndaPersonalSeederTest extends TestCase
 
         $setting = SiteSetting::get();
         $this->assertSame('SimpOBE Personal — SI UNDA', $setting->name);
+
+        // Bisa login cukup dengan username "agoeng" tanpa domain
+        $this->post('/login', [
+            'email' => 'agoeng',
+            'password' => 'password123',
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($owner);
     }
 }
