@@ -34,6 +34,7 @@ class UndaBrandingAndExportTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Universitas Darwan Ali');
         $response->assertSee('logo-unda-si.png');
+        $response->assertSee('logo-sisfo-navbar.png');
         $response->assertDontSee('Universitas Harapan Bangsa');
         $response->assertDontSee('Purwokerto');
     }

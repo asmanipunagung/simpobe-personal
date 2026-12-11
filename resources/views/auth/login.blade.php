@@ -6,17 +6,30 @@
             <div class="absolute -top-20 -left-20 w-80 h-80 bg-indigo-200/30 rounded-full blur-3xl pointer-events-none"></div>
             <div class="absolute -bottom-20 -right-20 w-80 h-80 bg-violet-200/30 rounded-full blur-3xl pointer-events-none"></div>
             
+            @php
+                $siteSetting = \App\Models\SiteSetting::get();
+                $univLogoUrl = $siteSetting->university_logo ? asset('img/' . $siteSetting->university_logo) : asset('img/logo.png');
+                $prodiLogoUrl = $siteSetting->logo ? asset('img/' . $siteSetting->logo) : null;
+            @endphp
+
             <!-- Logo & Brand Header -->
             <div class="flex items-center gap-3 relative z-10">
-                <div class="flex items-center gap-2">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center p-1 shadow-lg shadow-indigo-600/20">
-                        <img src="{{ asset('img/simpobe.png') }}" alt="Logo SIMPOBE" class="w-full h-full object-contain">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 flex items-center justify-center shrink-0">
+                        <img src="{{ $univLogoUrl }}" alt="Logo Universitas" class="w-full h-full object-contain">
                     </div>
-                    <div class="w-10 h-10 flex items-center justify-center">
-                        <img src="{{ \App\Models\SiteSetting::get()->university_logo ? asset('img/' . \App\Models\SiteSetting::get()->university_logo) : asset('img/logo.png') }}" alt="Logo Universitas" class="w-full h-full object-contain">
-                    </div>
+                    @if($prodiLogoUrl)
+                        <div class="h-8 w-px bg-slate-300"></div>
+                        <div class="h-10 flex items-center">
+                            <img src="{{ $prodiLogoUrl }}" alt="Logo Prodi" class="h-9 w-auto object-contain">
+                        </div>
+                    @else
+                        <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center p-1 shadow-sm">
+                            <img src="{{ asset('img/simpobe.png') }}" alt="Logo SIMPOBE" class="w-full h-full object-contain">
+                        </div>
+                    @endif
                 </div>
-                <div class="flex flex-col">
+                <div class="flex flex-col border-l border-slate-200 pl-3">
                     <span class="text-sm font-extrabold text-slate-900 tracking-tight leading-none">SIM<span class="text-indigo-600">POBE</span></span>
                     <span class="text-[8px] uppercase tracking-widest text-slate-500 font-bold mt-0.5">{{ config('simpobe.institution.university_name', 'Universitas Darwan Ali') }}</span>
                 </div>
@@ -53,20 +66,24 @@
 
         <!-- Right Panel: Login Form -->
         <div class="w-full md:w-1/2 flex flex-col justify-center px-6 py-12 lg:px-20 bg-white relative">
-            <div class="absolute top-10 right-10">
-                <a href="/" class="text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1.5">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                    Kembali ke Beranda
-                </a>
-            </div>
+            @if(! config('simpobe.personal_mode'))
+                <div class="absolute top-10 right-10">
+                    <a href="/" class="text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                        Kembali ke Beranda
+                    </a>
+                </div>
+            @endif
 
             <div class="mx-auto w-full max-w-sm">
                 <!-- Header (Mobile Logo & Form Title) -->
                 <div class="text-left mb-8">
-                    <div class="md:hidden flex items-center gap-2 mb-6">
-                        <img src="{{ asset('img/simpobe.png') }}" alt="Logo SIMPOBE" class="w-8 h-8 object-contain">
-                        <img src="{{ \App\Models\SiteSetting::get()->university_logo ? asset('img/' . \App\Models\SiteSetting::get()->university_logo) : asset('img/logo.png') }}" alt="Logo Universitas" class="w-8 h-8 object-contain">
-                        <span class="text-lg font-bold text-slate-900">SIM<span class="text-indigo-600">POBE</span></span>
+                    <div class="md:hidden flex items-center gap-3 mb-6">
+                        <img src="{{ $univLogoUrl }}" alt="Logo Universitas" class="h-9 w-auto object-contain">
+                        @if($prodiLogoUrl)
+                            <div class="h-7 w-px bg-slate-300"></div>
+                            <img src="{{ $prodiLogoUrl }}" alt="Logo Prodi" class="h-8 w-auto object-contain">
+                        @endif
                     </div>
                     <h3 class="text-2xl font-bold text-slate-900 tracking-tight">Selamat Datang</h3>
                     <p class="text-xs text-slate-500 mt-1">Masukkan kredensial akun Anda untuk masuk ke sistem.</p>
@@ -112,11 +129,13 @@
                     </button>
                 </form>
 
-                <!-- Register Redirect link -->
-                <p class="text-center text-xs text-slate-500 mt-8">
-                    Belum punya akun? 
-                    <a href="{{ route('register') }}" class="text-indigo-600 hover:text-indigo-700 font-semibold transition">Daftar Akun Dosen</a>
-                </p>
+                @if(! config('simpobe.personal_mode'))
+                    <!-- Register Redirect link -->
+                    <p class="text-center text-xs text-slate-500 mt-8">
+                        Belum punya akun? 
+                        <a href="{{ route('register') }}" class="text-indigo-600 hover:text-indigo-700 font-semibold transition">Daftar Akun Dosen</a>
+                    </p>
+                @endif
             </div>
         </div>
     </div>
