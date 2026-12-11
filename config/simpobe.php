@@ -13,4 +13,11 @@ return [
     |
     */
     'personal_mode' => filter_var(env('SIMPOBE_PERSONAL_MODE', true), FILTER_VALIDATE_BOOL),
+
+    'owner' => [
+        'name' => env('SIMPOBE_OWNER_NAME', 'Agung Purwanto, M.Kom.'),
+        'email' => env('SIMPOBE_OWNER_EMAIL', 'agung@si-unda.local'),
+        'password' => env('SIMPOBE_OWNER_PASSWORD', 'password123'),
+        'nuptk' => env('SIMPOBE_OWNER_NUPTK', '1146760661130213'),
+    ],
 ];

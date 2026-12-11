@@ -37,7 +37,9 @@
             </main>
         </div>
 
-        <x-whatsapp-floating />
+        @if(! config('simpobe.personal_mode'))
+            <x-whatsapp-floating />
+        @endif
 
         @stack('modals')
 

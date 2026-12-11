@@ -6,19 +6,25 @@ use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
 use App\Models\MetodePenilaian;
 use App\Models\Portofolio;
+use App\Models\Prodi;
 use App\Models\RelasiCapaian;
+use App\Models\SiteSetting;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PDF;
 
 class PortofolioController extends Controller
 {
     public function index(Request $request)
     {
-        if (\Illuminate\Support\Facades\Schema::hasTable('portofolios')) {
-            \Illuminate\Support\Facades\Schema::table('portofolios', function (\Illuminate\Database\Schema\Blueprint $table) {
+        if (Schema::hasTable('portofolios')) {
+            Schema::table('portofolios', function (Blueprint $table) {
                 $cols = [
                     'status_kaprodi' => fn () => $table->string('status_kaprodi')->default('Pending'),
                     'status_dekan' => fn () => $table->string('status_dekan')->default('Pending'),
@@ -30,15 +36,15 @@ class PortofolioController extends Controller
                 ];
 
                 foreach ($cols as $name => $adder) {
-                    if (! \Illuminate\Support\Facades\Schema::hasColumn('portofolios', $name)) {
+                    if (! Schema::hasColumn('portofolios', $name)) {
                         $adder();
                     }
                 }
             });
         }
 
-        if (! \Illuminate\Support\Facades\Schema::hasTable('portofolio_verifikasis')) {
-            \Illuminate\Support\Facades\Schema::create('portofolio_verifikasis', function (\Illuminate\Database\Schema\Blueprint $table) {
+        if (! Schema::hasTable('portofolio_verifikasis')) {
+            Schema::create('portofolio_verifikasis', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('portofolio_id')->nullable();
                 $table->string('kode_mk');
@@ -229,7 +235,7 @@ class PortofolioController extends Controller
     {
         // 1. Get Course (Mata Kuliah) details first to know the correct prodi
         $targetProdi = $request->get('prodi') ?? (Auth::user()->profil->prodi ?? null);
-        $matchedProdi = \App\Models\Prodi::findByNameFlexible($targetProdi);
+        $matchedProdi = Prodi::findByNameFlexible($targetProdi);
         $targetProdiName = $matchedProdi?->nama_prodi ?? $targetProdi;
 
         $mk = MataKuliah::where('kode_mk', $kode_mk)
@@ -246,7 +252,7 @@ class PortofolioController extends Controller
         }
 
         $courseProdi = $mk->prodi;
-        $courseProdiMatched = \App\Models\Prodi::findByNameFlexible($courseProdi);
+        $courseProdiMatched = Prodi::findByNameFlexible($courseProdi);
         $cleanCourseProdi = trim(preg_replace('/^(S1|S2|D3|D4|Profesi)\s+/i', '', $courseProdi));
         $prodiVariants = array_unique(array_filter([
             $courseProdi,
@@ -259,7 +265,7 @@ class PortofolioController extends Controller
         $kelas = $isApotekerCourse ? $request->get('kelas') : null;
 
         // Get Fakultas information
-        $prodiModel = \App\Models\Prodi::with('fakultas')->where('nama_prodi', $courseProdi)->first();
+        $prodiModel = Prodi::with('fakultas')->where('nama_prodi', $courseProdi)->first();
         $fakultasName = $prodiModel?->fakultas?->nama_fakultas ?? 'Sains dan Teknologi';
         $kodeFakultas = $prodiModel?->fakultas?->kode_fakultas ?? 'FST';
 
@@ -390,7 +396,7 @@ class PortofolioController extends Controller
         // --- LOGO & GRAFIK PDF ---
         $chartPieBase64 = $request->chartPieData;
         $chartBarBase64 = $request->chartBarData;
-        $siteSetting = \App\Models\SiteSetting::first();
+        $siteSetting = SiteSetting::first();
         $logoFile = $siteSetting ? $siteSetting->university_logo : null;
         $logoPath = $logoFile ? public_path('img/'.$logoFile) : null;
 
@@ -435,7 +441,7 @@ class PortofolioController extends Controller
             return 0;
         }
 
-        $matchedProdi = \App\Models\Prodi::findByNameFlexible($prodi);
+        $matchedProdi = Prodi::findByNameFlexible($prodi);
         $cleanProdi = trim(preg_replace('/^(S1|S2|D3|D4|Profesi)\s+/i', '', $prodi ?? ''));
         $prodiVariants = array_unique(array_filter([
             $prodi,
@@ -492,7 +498,7 @@ class PortofolioController extends Controller
         return ['label' => 'Tidak Tercapai', 'color' => 'color: #DC2626;'];
     }
 
-    public function updateKoordinator(Request $request): \Illuminate\Http\JsonResponse
+    public function updateKoordinator(Request $request): JsonResponse
     {
         $request->validate([
             'kode_mk' => 'required',
@@ -513,7 +519,7 @@ class PortofolioController extends Controller
         return response()->json(['success' => true]);
     }
 
-    public function verify(Request $request): \Illuminate\Http\JsonResponse
+    public function verify(Request $request): JsonResponse
     {
         $request->validate([
             'kode_mk' => 'required',
@@ -531,13 +537,16 @@ class PortofolioController extends Controller
             return response()->json(['success' => false, 'message' => 'Portofolio belum diisi.'], 404);
         }
 
-        $userRole = strtolower(Auth::user()->role);
+        $userRole = strtolower(Auth::user()->role ?? '');
+        $canPersonalSelfVerify = config('simpobe.personal_mode') && (int) Auth::user()->level === 1;
         $isKaprodiOrSetara = in_array($userRole, ['kaprodi', 'dekan', 'sekprodi']);
-        if ($request->role === 'kaprodi' && ! $isKaprodiOrSetara) {
-            return response()->json(['success' => false, 'message' => 'Hanya Kaprodi yang dapat memverifikasi.'], 403);
-        }
-        if ($request->role === 'dekan' && $userRole !== 'dekan') {
-            return response()->json(['success' => false, 'message' => 'Hanya Dekan yang dapat memverifikasi.'], 403);
+        if (! $canPersonalSelfVerify) {
+            if ($request->role === 'kaprodi' && ! $isKaprodiOrSetara) {
+                return response()->json(['success' => false, 'message' => 'Hanya Kaprodi yang dapat memverifikasi.'], 403);
+            }
+            if ($request->role === 'dekan' && $userRole !== 'dekan') {
+                return response()->json(['success' => false, 'message' => 'Hanya Dekan yang dapat memverifikasi.'], 403);
+            }
         }
 
         $now = now();
@@ -559,8 +568,8 @@ class PortofolioController extends Controller
 
         $portofolio->save();
 
-        if (! \Illuminate\Support\Facades\Schema::hasTable('portofolio_verifikasis')) {
-            \Illuminate\Support\Facades\Schema::create('portofolio_verifikasis', function (\Illuminate\Database\Schema\Blueprint $table) {
+        if (! Schema::hasTable('portofolio_verifikasis')) {
+            Schema::create('portofolio_verifikasis', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('portofolio_id')->nullable();
                 $table->string('kode_mk');
@@ -590,7 +599,7 @@ class PortofolioController extends Controller
         return response()->json(['success' => true]);
     }
 
-    public function history($kode_mk, $angkatan): \Illuminate\Http\JsonResponse
+    public function history($kode_mk, $angkatan): JsonResponse
     {
         $portofolio = Portofolio::where('kode_mk', $kode_mk)
             ->where('angkatan', $angkatan)
@@ -605,14 +614,14 @@ class PortofolioController extends Controller
         }
 
         $histories = [];
-        if (\Illuminate\Support\Facades\Schema::hasTable('portofolio_verifikasis')) {
+        if (Schema::hasTable('portofolio_verifikasis')) {
             $histories = DB::table('portofolio_verifikasis')
                 ->where('kode_mk', $kode_mk)
                 ->where('angkatan', $angkatan)
                 ->orderBy('created_at', 'desc')
                 ->get()
                 ->map(function ($item) {
-                    $item->created_at_formatted = \Carbon\Carbon::parse($item->created_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB';
+                    $item->created_at_formatted = Carbon::parse($item->created_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB';
                     $item->role_label = ucfirst($item->role);
 
                     return $item;
@@ -627,8 +636,8 @@ class PortofolioController extends Controller
                 'status_dekan' => $portofolio->status_dekan ?? 'Pending',
                 'catatan_kaprodi' => $portofolio->catatan_kaprodi,
                 'catatan_dekan' => $portofolio->catatan_dekan,
-                'verified_kaprodi_at' => $portofolio->verified_kaprodi_at ? \Carbon\Carbon::parse($portofolio->verified_kaprodi_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null,
-                'verified_dekan_at' => $portofolio->verified_dekan_at ? \Carbon\Carbon::parse($portofolio->verified_dekan_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null,
+                'verified_kaprodi_at' => $portofolio->verified_kaprodi_at ? Carbon::parse($portofolio->verified_kaprodi_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null,
+                'verified_dekan_at' => $portofolio->verified_dekan_at ? Carbon::parse($portofolio->verified_dekan_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null,
             ],
         ]);
     }

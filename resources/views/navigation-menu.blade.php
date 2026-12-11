@@ -32,19 +32,26 @@
                                 </button>
                             </x-slot>
                             <x-slot name="content">
-                                @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
-                                    <x-dropdown-link href="{{ route('fakultas.index') }}" :active="request()->routeIs('fakultas.*')" wire:navigate.hover> Data Fakultas </x-dropdown-link>
-                                    <x-dropdown-link href="{{ route('prodi.index') }}" :active="request()->routeIs('prodi.*')" wire:navigate.hover> Data Prodi </x-dropdown-link>
-                                    @if(auth()->user()->level == 1)
-                                        <x-dropdown-link href="{{ route('session.index') }}" :active="request()->routeIs('session.*')" wire:navigate.hover> Log Akses User </x-dropdown-link>
+                                @if(! config('simpobe.personal_mode'))
+                                    @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                                        <x-dropdown-link href="{{ route('fakultas.index') }}" :active="request()->routeIs('fakultas.*')" wire:navigate.hover> Data Fakultas </x-dropdown-link>
+                                        <x-dropdown-link href="{{ route('prodi.index') }}" :active="request()->routeIs('prodi.*')" wire:navigate.hover> Data Prodi </x-dropdown-link>
+                                        @if(auth()->user()->level == 1)
+                                            <x-dropdown-link href="{{ route('session.index') }}" :active="request()->routeIs('session.*')" wire:navigate.hover> Log Akses User </x-dropdown-link>
+                                        @endif
+                                        <div class="border-t border-gray-100"></div>
+                                        <x-dropdown-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-dropdown-link>
                                     @endif
+                                    <x-dropdown-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-dropdown-link>
+                                    <x-dropdown-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-dropdown-link>
                                     <div class="border-t border-gray-100"></div>
-                                    <x-dropdown-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-dropdown-link>
+                                    <x-dropdown-link href="{{ route('visitors.index') }}" :active="request()->routeIs('visitors.*')"> Catatan Pengunjung </x-dropdown-link>
+                                @else
+                                    @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                                        <x-dropdown-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-dropdown-link>
+                                    @endif
+                                    <x-dropdown-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-dropdown-link>
                                 @endif
-                                <x-dropdown-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-dropdown-link>
-                                <x-dropdown-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-dropdown-link>
-                                <div class="border-t border-gray-100"></div>
-                                <x-dropdown-link href="{{ route('visitors.index') }}" :active="request()->routeIs('visitors.*')"> Catatan Pengunjung </x-dropdown-link>
                             </x-slot>
                         </x-dropdown>
                     </div>
@@ -208,17 +215,24 @@
 
             <div class="border-t border-gray-200 pt-2">
                 <div class="px-4 font-medium text-sm text-gray-500">Manajemen Data</div>
-                @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
-                    <x-responsive-nav-link href="{{ route('fakultas.index') }}" :active="request()->routeIs('fakultas.*')" wire:navigate.hover> Data Fakultas </x-responsive-nav-link>
-                    <x-responsive-nav-link href="{{ route('prodi.index') }}" :active="request()->routeIs('prodi.*')" wire:navigate.hover> Data Prodi </x-responsive-nav-link>
-                    @if(auth()->user()->level == 1)
-                        <x-responsive-nav-link href="{{ route('session.index') }}" :active="request()->routeIs('session.*')" wire:navigate.hover> Log Akses User </x-responsive-nav-link>
+                @if(! config('simpobe.personal_mode'))
+                    @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                        <x-responsive-nav-link href="{{ route('fakultas.index') }}" :active="request()->routeIs('fakultas.*')" wire:navigate.hover> Data Fakultas </x-responsive-nav-link>
+                        <x-responsive-nav-link href="{{ route('prodi.index') }}" :active="request()->routeIs('prodi.*')" wire:navigate.hover> Data Prodi </x-responsive-nav-link>
+                        @if(auth()->user()->level == 1)
+                            <x-responsive-nav-link href="{{ route('session.index') }}" :active="request()->routeIs('session.*')" wire:navigate.hover> Log Akses User </x-responsive-nav-link>
+                        @endif
+                        <x-responsive-nav-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-responsive-nav-link>
                     @endif
-                    <x-responsive-nav-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-responsive-nav-link>
+                    <x-responsive-nav-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-responsive-nav-link>
+                    <x-responsive-nav-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-responsive-nav-link>
+                    <x-responsive-nav-link href="{{ route('visitors.index') }}" :active="request()->routeIs('visitors.*')"> Catatan Pengunjung </x-responsive-nav-link>
+                @else
+                    @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                        <x-responsive-nav-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-responsive-nav-link>
+                    @endif
+                    <x-responsive-nav-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-responsive-nav-link>
                 @endif
-                <x-responsive-nav-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-responsive-nav-link>
-                <x-responsive-nav-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-responsive-nav-link>
-                <x-responsive-nav-link href="{{ route('visitors.index') }}" :active="request()->routeIs('visitors.*')"> Catatan Pengunjung </x-responsive-nav-link>
             </div>
 
             <div class="border-t border-gray-200 pt-2">
