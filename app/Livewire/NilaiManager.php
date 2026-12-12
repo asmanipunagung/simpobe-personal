@@ -5,12 +5,16 @@ namespace App\Livewire;
 use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
 use App\Models\PenilaianKomponen;
+use App\Services\EdlinkSiakadImportService;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use OpenSpout\Common\Entity\Row;
 use OpenSpout\Reader\XLSX\Reader;
+use OpenSpout\Writer\XLSX\Writer;
 
 class NilaiManager extends Component
 {
@@ -51,6 +55,8 @@ class NilaiManager extends Component
     public $kode_mk;
 
     public $tahun_akademik;
+
+    public $kelas = '';
 
     public $dosen1;
 
@@ -184,10 +190,10 @@ class NilaiManager extends Component
         }
 
         $tempFile = tempnam(sys_get_temp_dir(), 'export_').'.xlsx';
-        $writer = new \OpenSpout\Writer\XLSX\Writer;
+        $writer = new Writer;
         $writer->openToFile($tempFile);
 
-        $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues($headers));
+        $writer->addRow(Row::fromValues($headers));
 
         foreach ($students as $index => $mhs) {
             $nilai = PenilaianKomponen::where('nim', $mhs->nim)
@@ -195,7 +201,7 @@ class NilaiManager extends Component
                 ->where('tahun_akademik', $this->tahun_akademik)
                 ->first();
 
-            $writer->addRow(\OpenSpout\Common\Entity\Row::fromValues([
+            $writer->addRow(Row::fromValues([
                 $index + 1,
                 $mhs->nim,
                 $mhs->nama,
@@ -222,6 +228,11 @@ class NilaiManager extends Component
     public function mount()
     {
         $this->dosen_anggota_inputs = ['', ''];
+        if (config('simpobe.personal_mode') && Auth::check()) {
+            $this->dosen1 = $this->dosen1 ?: Auth::user()->name;
+            $this->tahun_akademik = $this->tahun_akademik ?: '2026/2027';
+            $this->smt = $this->smt ?: 'Ganjil';
+        }
     }
 
     public function addDosenAnggota()
@@ -419,6 +430,34 @@ class NilaiManager extends Component
         $dosen1Val = trim($this->dosen1 ?? '') ?: '-';
         $dosen2Val = isset($anggotaList[0]) ? $anggotaList[0] : '-';
         $dosen3Val = count($anggotaList) > 1 ? implode(', ', array_slice($anggotaList, 1)) : '-';
+
+        $uploadedPath = $this->file_import->getRealPath();
+        $uploadedExt = strtolower((string) $this->file_import->getClientOriginalExtension());
+        $edlinkService = app(EdlinkSiakadImportService::class);
+
+        if ($edlinkService->isMultiRowGradebook($uploadedPath) || $uploadedExt === 'csv') {
+            try {
+                $targetKelas = trim((string) $this->kelas) !== '' ? trim((string) $this->kelas) : 'AUTO';
+                $summary = $edlinkService->importFromFile(
+                    $uploadedPath,
+                    (string) $this->kode_mk,
+                    (string) $this->tahun_akademik,
+                    (string) $this->smt,
+                    $targetKelas,
+                    Auth::user()
+                );
+
+                $classList = ! empty($summary['classes']) ? implode(', ', $summary['classes']) : $summary['kelas'];
+                $this->importSuccessMessage = "Berhasil mengimpor {$summary['processed']} data nilai (kelas: {$classList}, {$summary['mahasiswa_created']} mahasiswa baru ditambahkan otomatis).";
+                session()->flash('message', $this->importSuccessMessage);
+                $this->reset(['file_import']);
+            } catch (\Throwable $e) {
+                $this->importErrorMessage = 'Gagal Mengimpor Rekap Nilai: '.$e->getMessage();
+                session()->flash('error', $this->importErrorMessage);
+            }
+
+            return;
+        }
 
         $reader = new Reader;
         $errors = [];
@@ -659,7 +698,7 @@ class NilaiManager extends Component
                             ]
                         );
                         $successCount++;
-                    } catch (\Illuminate\Database\QueryException $qe) {
+                    } catch (QueryException $qe) {
                         $msg = strtolower($qe->getMessage());
                         if (str_contains($msg, 'truncate') || str_contains($msg, 'too long') || str_contains($msg, 'string data')) {
                             $errors[] = "Baris ke-$index (NIM '$nim'): Gagal menyimpan data karena teks yang dimasukkan terlalu panjang.";

@@ -11,12 +11,12 @@
             </button>
         </div>
         
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
             <div>
                 <label class="block text-xs font-semibold text-gray-600 uppercase">Semester</label>
-                <input type="number" wire:model="smt" min="1" max="14" 
-                    class="mt-1 block w-full border-gray-300 rounded text-sm focus:ring-indigo-500 focus:border-indigo-500" 
-                    placeholder="Contoh: 1">
+                <input type="text" wire:model="smt"
+                    class="mt-1 block w-full border-gray-300 rounded text-sm focus:ring-indigo-500 focus:border-indigo-500"
+                    placeholder="Contoh: Ganjil / 5">
                 @error('smt') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
             </div>
 
@@ -35,9 +35,16 @@
 
             <div>
                 <label class="block text-xs font-semibold text-gray-600 uppercase">Tahun Akademik</label>
-                <input type="text" wire:model="tahun_akademik" placeholder="Contoh: 2025/2026" 
+                <input type="text" wire:model="tahun_akademik" placeholder="Contoh: 2026/2027" 
                     class="mt-1 block w-full border-gray-300 rounded text-sm focus:ring-indigo-500 focus:border-indigo-500">
                 @error('tahun_akademik') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-gray-600 uppercase">Kelas (Opsional)</label>
+                <input type="text" wire:model="kelas" placeholder="Otomatis dari sheet (mis. 5A)" 
+                    class="mt-1 block w-full border-gray-300 rounded text-sm focus:ring-indigo-500 focus:border-indigo-500">
+                @error('kelas') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
             </div>
         </div>
 
@@ -88,7 +95,7 @@
                     <label class="block text-xs font-semibold text-gray-600 uppercase mb-1 sr-only">File Excel</label>
                     <input type="file" wire:model="file_import"
                         id="file_import_input"
-                        accept=".xlsx,.xls"
+                        accept=".xlsx,.xls,.csv"
                         class="text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer w-full md:w-auto">
                     <button wire:click="importProses" wire:loading.attr="disabled"
                         class="flex-shrink-0 inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm hover:bg-indigo-700 transition disabled:opacity-60 disabled:cursor-not-allowed">
@@ -321,7 +328,7 @@
                 @php $prevGroup = null; @endphp
                 @foreach($data_nilai as $n)
                     @php 
-                        $currentGroup = $n->smt . $n->kode_mk . $n->tahun_akademik;
+                        $currentGroup = $n->smt . $n->kode_mk . $n->tahun_akademik . ($n->kelas ?? '');
                         $isNewGroup = ($currentGroup !== $prevGroup);
                         $prevGroup = $currentGroup;
                         $rowStyle = $isNewGroup ? 'border-t-2 border-gray-300' : 'border-t border-gray-100';
@@ -333,6 +340,9 @@
                         <td class="p-2 border text-center text-gray-400">{{ $loop->iteration }}</td>
                         <td class="p-2 border text-center font-bold {{ !$isNewGroup ? 'text-transparent' : 'bg-gray-50' }}">
                             {{ $n->smt }}
+                            @if($isNewGroup && !empty($n->kelas))
+                                <span class="block mt-0.5 text-[9px] font-semibold text-indigo-700">{{ $n->kelas }}</span>
+                            @endif
                         </td>
                         <td class="p-2 border font-medium {{ !$isNewGroup ? 'text-transparent' : 'bg-gray-50' }}">
                             {{ $n->kode_mk }} - {{ $n->mata_kuliah->nama_mk ?? '' }}

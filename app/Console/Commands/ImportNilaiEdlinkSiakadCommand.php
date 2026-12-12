@@ -13,7 +13,7 @@ class ImportNilaiEdlinkSiakadCommand extends Command
         {--mk= : Kode Mata Kuliah (mis. SIPT4G16)}
         {--ta=2026/2027 : Tahun Akademik (mis. 2026/2027)}
         {--smt=Ganjil : Semester (Ganjil/Genap)}
-        {--kelas=REG : Kelas paralel (mis. 5A, 5C, 1C, REG)}';
+        {--kelas=AUTO : Kelas paralel (mis. 5A, 5C, atau AUTO untuk baca otomatis dari nama sheet)}';
 
     protected $description = 'Impor daftar mahasiswa, KRS, dan nilai komponen dari Excel/CSV SIAKAD atau Edlink via OpenSpout';
 
