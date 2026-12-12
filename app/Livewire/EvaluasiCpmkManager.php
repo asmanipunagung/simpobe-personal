@@ -8,8 +8,11 @@ use App\Models\MetodePenilaian;
 use App\Models\Portofolio;
 use App\Models\PortofolioDetail;
 use App\Models\RelasiCapaian;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -204,10 +207,10 @@ class EvaluasiCpmkManager extends Component
             $this->status_dekan = $portofolio->status_dekan ?? 'Pending';
             $this->catatan_kaprodi = $portofolio->catatan_kaprodi;
             $this->catatan_dekan = $portofolio->catatan_dekan;
-            $this->verified_kaprodi_at = $portofolio->verified_kaprodi_at ? \Carbon\Carbon::parse($portofolio->verified_kaprodi_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null;
-            $this->verified_dekan_at = $portofolio->verified_dekan_at ? \Carbon\Carbon::parse($portofolio->verified_dekan_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null;
+            $this->verified_kaprodi_at = $portofolio->verified_kaprodi_at ? Carbon::parse($portofolio->verified_kaprodi_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null;
+            $this->verified_dekan_at = $portofolio->verified_dekan_at ? Carbon::parse($portofolio->verified_dekan_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null;
 
-            if (\Illuminate\Support\Facades\Schema::hasTable('portofolio_verifikasis')) {
+            if (Schema::hasTable('portofolio_verifikasis')) {
                 $this->verifikasi_histories = DB::table('portofolio_verifikasis')
                     ->where('kode_mk', $this->kode_mk)
                     ->where('angkatan', $this->angkatan)
@@ -457,20 +460,25 @@ class EvaluasiCpmkManager extends Component
         ];
 
         foreach ($urlFields as $field) {
-            if ($this->$field && ! preg_match('~^https?://~i', trim($this->$field))) {
-                $this->$field = 'https://'.trim($this->$field);
+            $trimmed = trim((string) ($this->$field ?? ''));
+            if ($trimmed === '') {
+                $this->$field = null;
+            } elseif (! preg_match('~^https?://~i', $trimmed)) {
+                $this->$field = 'https://'.$trimmed;
+            } else {
+                $this->$field = $trimmed;
             }
         }
 
-        // 1. Validasi
+        // 1. Validasi (tautan dokumen pendukung bersifat opsional; bila diisi wajib URL valid)
         $this->validate([
-            'link_rps' => 'required|url',
-            'lik_jurnal_pengajaran' => 'required|url',
-            'link_presensi_kehadiran_mahasiswa' => 'required|url',
-            'link_bahan_ajar' => 'required|url',
-            'link_analisis_soal' => 'required|url',
-            'link_sampel_pekerjaan_mahasiswa' => 'required|url',
-            'link_nilai_panjang' => 'required|url',
+            'link_rps' => 'nullable|url',
+            'lik_jurnal_pengajaran' => 'nullable|url',
+            'link_presensi_kehadiran_mahasiswa' => 'nullable|url',
+            'link_bahan_ajar' => 'nullable|url',
+            'link_analisis_soal' => 'nullable|url',
+            'link_sampel_pekerjaan_mahasiswa' => 'nullable|url',
+            'link_nilai_panjang' => 'nullable|url',
 
             'integrasi_penelitian' => $this->has_penelitian ? 'required|min:5' : 'nullable',
             'integrasi_pengabmas' => $this->has_pengabmas ? 'required|min:5' : 'nullable',
@@ -551,7 +559,7 @@ class EvaluasiCpmkManager extends Component
 
             session()->flash('message', 'Portofolio Berhasil Disimpan.');
 
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
             session()->flash('error', 'Gagal menyimpan portofolio: '.$e->getMessage());

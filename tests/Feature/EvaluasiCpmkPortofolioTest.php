@@ -2,14 +2,23 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\EvaluasiCpmkManager;
+use App\Models\Cpl;
 use App\Models\Cpmk;
+use App\Models\Fakultas;
 use App\Models\Kurikulum;
 use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
+use App\Models\MetodePenilaian;
 use App\Models\Portofolio;
+use App\Models\Prodi;
 use App\Models\RelasiCapaian;
+use App\Models\SubCpmk;
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -21,10 +30,10 @@ class EvaluasiCpmkPortofolioTest extends TestCase
     {
         parent::setUp();
 
-        \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = OFF;');
+        DB::statement('PRAGMA foreign_keys = OFF;');
 
-        if (! \Illuminate\Support\Facades\Schema::hasTable('penilaian_komponens')) {
-            \Illuminate\Support\Facades\Schema::create('penilaian_komponens', function ($table) {
+        if (! Schema::hasTable('penilaian_komponens')) {
+            Schema::create('penilaian_komponens', function ($table) {
                 $table->id();
                 $table->string('nim')->nullable();
                 $table->string('kode_mk')->nullable();
@@ -47,8 +56,8 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             });
         }
 
-        if (! \Illuminate\Support\Facades\Schema::hasTable('portofolio_details')) {
-            \Illuminate\Support\Facades\Schema::create('portofolio_details', function ($table) {
+        if (! Schema::hasTable('portofolio_details')) {
+            Schema::create('portofolio_details', function ($table) {
                 $table->id();
                 $table->unsignedBigInteger('portofolio_id');
                 $table->string('kode_cpmk');
@@ -59,8 +68,8 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             });
         }
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('portofolios')) {
-            \Illuminate\Support\Facades\Schema::table('portofolios', function (\Illuminate\Database\Schema\Blueprint $table) {
+        if (Schema::hasTable('portofolios')) {
+            Schema::table('portofolios', function (Blueprint $table) {
                 $cols = [
                     'prodi' => fn () => $table->string('prodi')->nullable(),
                     'integrasi_penelitian' => fn () => $table->string('integrasi_penelitian')->nullable(),
@@ -79,7 +88,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
                 ];
 
                 foreach ($cols as $name => $adder) {
-                    if (! \Illuminate\Support\Facades\Schema::hasColumn('portofolios', $name)) {
+                    if (! Schema::hasColumn('portofolios', $name)) {
                         $adder();
                     }
                 }
@@ -87,25 +96,25 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         }
 
         try {
-            \Illuminate\Support\Facades\Schema::table('mata_kuliah', function ($table) {
+            Schema::table('mata_kuliah', function ($table) {
                 $table->unique('kode_mk');
             });
         } catch (\Exception $e) {
         }
         try {
-            \Illuminate\Support\Facades\Schema::table('cpl_prodi', function ($table) {
+            Schema::table('cpl_prodi', function ($table) {
                 $table->unique('kode_cpl');
             });
         } catch (\Exception $e) {
         }
         try {
-            \Illuminate\Support\Facades\Schema::table('cpmk', function ($table) {
+            Schema::table('cpmk', function ($table) {
                 $table->unique('kode_cpmk');
             });
         } catch (\Exception $e) {
         }
         try {
-            \Illuminate\Support\Facades\Schema::table('sub_cpmk', function ($table) {
+            Schema::table('sub_cpmk', function ($table) {
                 $table->unique('kode_sub_cpmk');
             });
         } catch (\Exception $e) {
@@ -123,12 +132,12 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'nik' => '987654321',
         ]);
 
-        $fakultas = \App\Models\Fakultas::create([
+        $fakultas = Fakultas::create([
             'nama_fakultas' => 'Kesehatan',
             'kode_fakultas' => 'FKES',
         ]);
 
-        $prodi = \App\Models\Prodi::create([
+        $prodi = Prodi::create([
             'fakultas_id' => $fakultas->id,
             'nama_prodi' => 'profesi apoteker',
             'kode_prodi' => 'APT',
@@ -150,14 +159,14 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'prodi' => 'profesi apoteker',
         ]);
 
-        $cpl1 = \App\Models\Cpl::create([
+        $cpl1 = Cpl::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_cpl' => 'CPL01',
             'deskripsi_cpl' => 'Deskripsi CPL 01',
             'prodi' => 'profesi apoteker',
         ]);
 
-        $cpl2 = \App\Models\Cpl::create([
+        $cpl2 = Cpl::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_cpl' => 'CPL02',
             'deskripsi_cpl' => 'Deskripsi CPL 02',
@@ -178,7 +187,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'prodi' => 'profesi apoteker',
         ]);
 
-        $subCpmk1 = \App\Models\SubCpmk::create([
+        $subCpmk1 = SubCpmk::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_sub_cpmk' => 'Sub-CPMK01',
             'uraian_sub_cpmk' => 'Uraian Sub CPMK 01',
@@ -186,7 +195,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'prodi' => 'profesi apoteker',
         ]);
 
-        $subCpmk2 = \App\Models\SubCpmk::create([
+        $subCpmk2 = SubCpmk::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_sub_cpmk' => 'Sub-CPMK02',
             'uraian_sub_cpmk' => 'Uraian Sub CPMK 02',
@@ -222,7 +231,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
 
         $this->actingAs($user);
 
-        Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+        Livewire::test(EvaluasiCpmkManager::class, [
             'angkatan' => '2024',
             'kode_mk' => 'AP1101',
             'kelas' => 'A',
@@ -275,12 +284,12 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'nik' => '987654321',
         ]);
 
-        $fakultas = \App\Models\Fakultas::create([
+        $fakultas = Fakultas::create([
             'nama_fakultas' => 'Kesehatan',
             'kode_fakultas' => 'FKES',
         ]);
 
-        $prodi = \App\Models\Prodi::create([
+        $prodi = Prodi::create([
             'fakultas_id' => $fakultas->id,
             'nama_prodi' => 'profesi apoteker',
             'kode_prodi' => 'APT',
@@ -302,7 +311,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'smt' => 2,
         ]);
 
-        \App\Models\Cpl::create([
+        Cpl::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_cpl' => 'CPL01',
             'deskripsi_cpl' => 'Deskripsi CPL 01',
@@ -311,7 +320,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
 
         Cpmk::create(['kode_cpmk' => 'CPMK01', 'deskripsi_cpmk' => 'CPMK 1 Pemrograman Web', 'kurikulum_id' => $kurikulum->id, 'prodi' => 'profesi apoteker']);
 
-        \App\Models\SubCpmk::create([
+        SubCpmk::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_sub_cpmk' => 'Sub-CPMK01',
             'uraian_sub_cpmk' => 'Uraian Sub CPMK 01',
@@ -330,7 +339,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
 
         $this->actingAs($user);
 
-        $test = Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+        $test = Livewire::test(EvaluasiCpmkManager::class, [
             'angkatan' => '2024',
             'kode_mk' => 'IK2105',
         ])
@@ -359,12 +368,12 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'nik' => '987654321',
         ]);
 
-        $fakultas = \App\Models\Fakultas::create([
+        $fakultas = Fakultas::create([
             'nama_fakultas' => 'Kesehatan',
             'kode_fakultas' => 'FKES',
         ]);
 
-        $prodi = \App\Models\Prodi::create([
+        $prodi = Prodi::create([
             'fakultas_id' => $fakultas->id,
             'nama_prodi' => 'profesi apoteker',
             'kode_prodi' => 'APT',
@@ -388,7 +397,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
 
         Cpmk::create(['kode_cpmk' => 'CPMK01', 'deskripsi_cpmk' => 'CPMK 1 Pemrograman Web', 'kurikulum_id' => $kurikulum->id, 'prodi' => 'profesi apoteker']);
 
-        \App\Models\SubCpmk::create([
+        SubCpmk::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_sub_cpmk' => 'Sub-CPMK01',
             'uraian_sub_cpmk' => 'Uraian Sub CPMK 01',
@@ -396,7 +405,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'prodi' => 'profesi apoteker',
         ]);
 
-        \App\Models\MetodePenilaian::create([
+        MetodePenilaian::create([
             'kode_mk' => 'IK2105',
             'kode_cpmk' => 'CPMK01',
             'kode_sub_cpmk' => 'Sub-CPMK01',
@@ -411,7 +420,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'prodi' => 'profesi apoteker',
         ]);
 
-        \Illuminate\Support\Facades\DB::table('penilaian_komponens')->insert([
+        DB::table('penilaian_komponens')->insert([
             'nim' => '2401002',
             'kode_mk' => 'IK2105',
             'uts' => 65, // Rerata = 65 (< 70), Kat = Sedang (>= 60), Persentase = 100% (>= 60%)
@@ -419,7 +428,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        \App\Models\Cpl::create([
+        Cpl::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_cpl' => 'CPL01',
             'deskripsi_cpl' => 'Deskripsi CPL 01',
@@ -437,7 +446,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
 
         $this->actingAs($user);
 
-        $test = Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+        $test = Livewire::test(EvaluasiCpmkManager::class, [
             'angkatan' => '2024',
             'kode_mk' => 'IK2105',
         ])
@@ -461,12 +470,12 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'nik' => '987654321',
         ]);
 
-        $fakultas = \App\Models\Fakultas::create([
+        $fakultas = Fakultas::create([
             'nama_fakultas' => 'Kesehatan',
             'kode_fakultas' => 'FKES',
         ]);
 
-        $prodi = \App\Models\Prodi::create([
+        $prodi = Prodi::create([
             'fakultas_id' => $fakultas->id,
             'nama_prodi' => 'profesi apoteker',
             'kode_prodi' => 'APT',
@@ -503,7 +512,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
 
         $this->actingAs($user);
 
-        Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+        Livewire::test(EvaluasiCpmkManager::class, [
             'angkatan' => '2024',
             'kode_mk' => 'IK2105',
         ])
@@ -515,5 +524,89 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             // Matikan auto fill saat edit -> mengembalikan data asli
             ->set('useDummyData', false)
             ->assertSet('link_rps', 'https://old-link.com/rps');
+    }
+
+    public function test_can_save_portofolio_with_optional_document_links_left_empty(): void
+    {
+        $user = User::factory()->create(['role' => 'dosen']);
+        $user->profil()->create([
+            'prodi' => 'S1 Sistem Informasi',
+            'fakultas' => 'Fakultas Ilmu Komputer',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '1146760661130213',
+            'nik' => '1146760661130213',
+        ]);
+
+        $kurikulum = Kurikulum::create([
+            'nama_kurikulum' => 'Kurikulum OBE SI UNDA',
+            'tahun' => '2026',
+            'is_active' => true,
+        ]);
+
+        MataKuliah::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'SIPT4G17',
+            'nama_mk' => 'Perencanaan Strategis dan Rekayasa Sistem',
+            'sks' => 3,
+            'smt' => 5,
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        Cpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpmk' => 'CPMK1-SIPT4G17',
+            'deskripsi_cpmk' => 'Mampu menganalisis keselarasan bisnis-TI',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        SubCpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_sub_cpmk' => 'Sub-CPMK1-CPMK1-SIPT4G17',
+            'uraian_sub_cpmk' => 'Uraian',
+            'materi_pembelajaran' => 'Materi',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        RelasiCapaian::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'SIPT4G17',
+            'kode_cpl' => 'CPL07',
+            'kode_cpmk' => 'CPMK1-SIPT4G17',
+            'kode_sub_cpmk' => 'Sub-CPMK1-CPMK1-SIPT4G17',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        Mahasiswa::create([
+            'nim' => '2457201002354',
+            'nama' => 'Nasywa',
+            'angkatan' => '2024',
+            'prodi' => 'S1 Sistem Informasi',
+            'kelas' => '5A',
+        ]);
+
+        $this->actingAs($user);
+
+        Livewire::test(EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'SIPT4G17',
+            'kelas' => '5A',
+        ])
+            ->set('confirmingPortofolio', true)
+            ->set('link_rps', '')
+            ->set('lik_jurnal_pengajaran', '')
+            ->set('link_presensi_kehadiran_mahasiswa', '')
+            ->set('link_bahan_ajar', '')
+            ->set('link_analisis_soal', '')
+            ->set('link_sampel_pekerjaan_mahasiswa', '')
+            ->set('link_nilai_panjang', '')
+            ->set('cpmk_inputs.CPMK1-SIPT4G17.refleksi', 'Refleksi capaian CPMK1 kelas 5A sudah baik.')
+            ->set('cpmk_inputs.CPMK1-SIPT4G17.perbaikan', 'Perkaya studi kasus arsitektur sistem di semester berikutnya.')
+            ->call('savePortofolio')
+            ->assertHasNoErrors();
+
+        $portofolio = Portofolio::where('kode_mk', 'SIPT4G17')->firstOrFail();
+        $this->assertNull($portofolio->link_analisis_soal);
+        $this->assertNull($portofolio->link_nilai_panjang);
+        $this->assertSame('5A', $portofolio->kelas);
     }
 }

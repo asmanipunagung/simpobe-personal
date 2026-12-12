@@ -630,8 +630,8 @@
             <div class="bg-indigo-50 p-3 rounded border border-indigo-100">
                 <h3 class="text-[11px] font-black text-indigo-700 mb-3 tracking-widest uppercase">1. PENETAPAN</h3>
                 <div>
-                    <x-label value="Link URL RPS" class="text-[10px] uppercase font-bold text-gray-500" />
-                    <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_rps" placeholder="https://..." />
+                    <x-label value="Link URL RPS (Opsional)" class="text-[10px] uppercase font-bold text-gray-500" />
+                    <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_rps" placeholder="https://... (opsional)" />
                     <x-input-error for="link_rps" class="mt-1" />
                 </div>
             </div>
@@ -642,8 +642,8 @@
                 <div class="space-y-4">
                     {{-- Link Jurnal --}}
                     <div>
-                        <x-label value="Link Jurnal Pengajaran" class="text-[10px] uppercase font-bold text-gray-500" />
-                        <x-input type="url" class="w-full mt-1 text-sm" wire:model="lik_jurnal_pengajaran" placeholder="https://..." />
+                        <x-label value="Link Jurnal Pengajaran (Opsional)" class="text-[10px] uppercase font-bold text-gray-500" />
+                        <x-input type="url" class="w-full mt-1 text-sm" wire:model="lik_jurnal_pengajaran" placeholder="https://... (opsional)" />
                         <x-input-error for="lik_jurnal_pengajaran" class="mt-1" />
                     </div>
 
@@ -677,13 +677,13 @@
                     {{-- Presensi & Bahan Ajar --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <x-label value="Link Presensi Mahasiswa" class="text-[10px] uppercase font-bold text-gray-500" />
-                            <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_presensi_kehadiran_mahasiswa" placeholder="https://..." />
+                            <x-label value="Link Presensi Mahasiswa (Opsional)" class="text-[10px] uppercase font-bold text-gray-500" />
+                            <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_presensi_kehadiran_mahasiswa" placeholder="https://... (opsional)" />
                             <x-input-error for="link_presensi_kehadiran_mahasiswa" class="mt-1" />
                         </div>
                         <div>
-                            <x-label value="Link Bahan Ajar" class="text-[10px] uppercase font-bold text-gray-500" />
-                            <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_bahan_ajar" placeholder="https://..." />
+                            <x-label value="Link Bahan Ajar (Opsional)" class="text-[10px] uppercase font-bold text-gray-500" />
+                            <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_bahan_ajar" placeholder="https://... (opsional)" />
                             <x-input-error for="link_bahan_ajar" class="mt-1" />
                         </div>
                     </div>
@@ -691,13 +691,13 @@
                     {{-- Analisis Soal & Sampel Pekerjaan --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <x-label value="Link Analisis Soal" class="text-[10px] uppercase font-bold text-gray-500" />
-                            <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_analisis_soal" placeholder="https://..." />
+                            <x-label value="Link Analisis Soal (Opsional)" class="text-[10px] uppercase font-bold text-gray-500" />
+                            <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_analisis_soal" placeholder="https://... (opsional)" />
                             <x-input-error for="link_analisis_soal" class="mt-1" />
                         </div>
                         <div>
-                            <x-label value="Link Sampel Pekerjaan Mahasiswa" class="text-[10px] uppercase font-bold text-gray-500" />
-                            <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_sampel_pekerjaan_mahasiswa" placeholder="https://..." />
+                            <x-label value="Link Sampel Pekerjaan Mahasiswa (Opsional)" class="text-[10px] uppercase font-bold text-gray-500" />
+                            <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_sampel_pekerjaan_mahasiswa" placeholder="https://... (opsional)" />
                             <x-input-error for="link_sampel_pekerjaan_mahasiswa" class="mt-1" />
                         </div>
                     </div>
@@ -708,8 +708,8 @@
             <div class="bg-indigo-50 p-3 rounded border border-indigo-100">
                 <h3 class="text-[11px] font-black text-indigo-700 mb-3 tracking-widest uppercase">3. EVALUASI</h3>
                 <div>
-                    <x-label value="Link Nilai Panjang" class="text-[10px] uppercase font-bold text-gray-500" />
-                    <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_nilai_panjang" placeholder="https://..." />
+                    <x-label value="Link Nilai Panjang (Opsional)" class="text-[10px] uppercase font-bold text-gray-500" />
+                    <x-input type="url" class="w-full mt-1 text-sm" wire:model="link_nilai_panjang" placeholder="https://... (opsional)" />
                     <x-input-error for="link_nilai_panjang" class="mt-1" />
                 </div>
             </div>
