@@ -2,12 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\AnalisisCplManager;
+use App\Livewire\EvaluasiCpmkManager;
 use App\Livewire\FakultasManager;
+use App\Livewire\KetercapaianCplManager;
 use App\Livewire\ProdiManager;
 use App\Models\Fakultas;
 use App\Models\Prodi;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Attributes\Locked;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -67,28 +72,30 @@ class LivewireTamperingP1BTest extends TestCase
 
         $this->assertDatabaseHas('prodi', ['id' => $prodi->id]);
     }
+
     public function test_prodi_login_and_status_flags_are_locked_against_client_mutation(): void
     {
         $kaprodi = $this->makeUser('kaprodi');
 
         $cases = [
-            [\App\Livewire\EvaluasiCpmkManager::class, 'prodi_login'],
-            [\App\Livewire\EvaluasiCpmkManager::class, 'status_kaprodi'],
-            [\App\Livewire\EvaluasiCpmkManager::class, 'status_dekan'],
-            [\App\Livewire\AnalisisCplManager::class, 'prodi_login'],
-            [\App\Livewire\KetercapaianCplManager::class, 'prodi_login'],
+            [EvaluasiCpmkManager::class, 'prodi_login'],
+            [EvaluasiCpmkManager::class, 'status_kaprodi'],
+            [EvaluasiCpmkManager::class, 'status_dekan'],
+            [AnalisisCplManager::class, 'prodi_login'],
+            [KetercapaianCplManager::class, 'prodi_login'],
         ];
 
         foreach ($cases as [$class, $prop]) {
             $thrown = false;
             try {
                 Livewire::actingAs($kaprodi)->test($class)->set($prop, 'Prodi Lain');
-            } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+            } catch (CannotUpdateLockedPropertyException) {
                 $thrown = true;
             }
             $this->assertTrue($thrown, "$class::\$$prop harus #[Locked]");
         }
     }
+
     public function test_prodi_property_of_curriculum_managers_is_locked(): void
     {
         $kaprodi = $this->makeUser('kaprodi');
@@ -96,7 +103,7 @@ class LivewireTamperingP1BTest extends TestCase
 
         foreach ($names as $name) {
             $class = "\\App\\Livewire\\{$name}Manager";
-            $locked = ! empty((new \ReflectionProperty($class, 'prodi'))->getAttributes(\Livewire\Attributes\Locked::class));
+            $locked = ! empty((new \ReflectionProperty($class, 'prodi'))->getAttributes(Locked::class));
             $this->assertTrue($locked, "$class::\$prodi harus #[Locked]");
         }
     }
