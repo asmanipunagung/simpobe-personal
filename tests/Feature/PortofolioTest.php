@@ -421,6 +421,15 @@ class PortofolioTest extends TestCase
             'kelas' => 'REG',
             'is_koordinator' => true,
         ]);
+        // Portofolio tanpa periode eksplisit memakai default migrasi (2026/2027 Ganjil REG).
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'IF101',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
+        ]);
 
         DB::table('penilaian_komponens')->insert([
             ['nim' => 'IF001', 'kode_mk' => 'IF101', 'prodi' => 'Informatika', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Info'],
@@ -625,6 +634,16 @@ class PortofolioTest extends TestCase
             'kelas' => 'REG',
             'is_koordinator' => true,
         ]);
+        foreach ([['2023/2024', 'REG'], ['2024/2025', 'A'], ['2024/2025', 'B']] as [$ta, $kls]) {
+            MkPengampu::create([
+                'user_id' => $user->id,
+                'kode_mk' => $kodeMk,
+                'tahun_akademik' => $ta,
+                'semester' => 'Ganjil',
+                'kelas' => $kls,
+                'is_koordinator' => true,
+            ]);
+        }
 
         return $user;
     }

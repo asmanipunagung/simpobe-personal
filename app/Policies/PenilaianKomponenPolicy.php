@@ -39,7 +39,7 @@ class PenilaianKomponenPolicy
 
         $normalizedKelas = ($kelas !== null && $kelas !== '' && strtoupper($kelas) !== 'AUTO') ? $kelas : null;
         $tahun = $tahunAkademik ?: null;
-        $smt = $semester ?: null;
+        $smt = MkPengampu::termSemester($semester);
 
         if ($user->mengampuMataKuliah($kodeMk, $tahun, $smt, $normalizedKelas)) {
             return true;
@@ -50,7 +50,8 @@ class PenilaianKomponenPolicy
             return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
-        return $user->mengampuMataKuliah($kodeMk);
+        // Ada mapping tapi bukan pengampu pada periode/kelas ini -> tolak.
+        return false;
     }
 
     public function update(User $user, PenilaianKomponen $penilaian): bool
@@ -75,7 +76,7 @@ class PenilaianKomponenPolicy
     {
         $kodeMk = (string) $penilaian->kode_mk;
         $tahun = filled($penilaian->tahun_akademik) ? (string) $penilaian->tahun_akademik : null;
-        $semester = filled($penilaian->smt) ? (string) $penilaian->smt : null;
+        $semester = MkPengampu::termSemester($penilaian->smt);
         $kelas = filled($penilaian->kelas) ? (string) $penilaian->kelas : null;
 
         if ($user->mengampuMataKuliah($kodeMk, $tahun, $semester, $kelas)) {
@@ -87,6 +88,7 @@ class PenilaianKomponenPolicy
             return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
-        return $user->mengampuMataKuliah($kodeMk);
+        // Ada mapping tapi bukan pengampu pada periode/kelas ini -> tolak.
+        return false;
     }
 }

@@ -38,7 +38,7 @@ class PortofolioPolicy
             return false;
         }
 
-        if ($user->mengampuMataKuliah($kodeMk, $tahunAkademik ?: null, $semester ?: null, $kelas ?: null)) {
+        if ($user->mengampuMataKuliah($kodeMk, $tahunAkademik ?: null, MkPengampu::termSemester($semester), $kelas ?: null)) {
             return true;
         }
 
@@ -48,9 +48,8 @@ class PortofolioPolicy
         if (! $hasMapping) {
             return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
-
-        // Ada mapping tapi periode tidak cocok -> coba longgar ke MK saja (pengampu MK).
-        return $user->mengampuMataKuliah($kodeMk);
+        // Ada mapping tapi bukan pengampu pada periode/kelas ini -> tolak.
+        return false;
     }
 
     public function create(
@@ -69,7 +68,7 @@ class PortofolioPolicy
         }
 
         $tahun = $tahunAkademik ?: null;
-        $smt = $semester ?: null;
+        $smt = MkPengampu::termSemester($semester);
         $kls = $kelas ?: null;
 
         if ($user->mengampuMataKuliah($kodeMk, $tahun, $smt, $kls)) {
@@ -81,7 +80,8 @@ class PortofolioPolicy
             return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
-        return $user->mengampuMataKuliah($kodeMk);
+        // Ada mapping tapi bukan pengampu pada periode/kelas ini -> tolak.
+        return false;
     }
 
     public function update(User $user, Portofolio $portofolio): bool
@@ -127,7 +127,7 @@ class PortofolioPolicy
     {
         $kodeMk = (string) $portofolio->kode_mk;
         $tahun = filled($portofolio->tahun_akademik) ? (string) $portofolio->tahun_akademik : null;
-        $semester = filled($portofolio->semester) ? (string) $portofolio->semester : null;
+        $semester = MkPengampu::termSemester($portofolio->semester);
         $kelas = filled($portofolio->kelas) ? (string) $portofolio->kelas : null;
 
         if ($user->mengampuMataKuliah($kodeMk, $tahun, $semester, $kelas)) {
@@ -141,6 +141,7 @@ class PortofolioPolicy
             return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
-        return $user->mengampuMataKuliah($kodeMk);
+        // Ada mapping tapi bukan pengampu pada periode/kelas ini -> tolak.
+        return false;
     }
 }
