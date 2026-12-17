@@ -26,6 +26,7 @@ class EvaluasiCpmkManager extends Component
     public $kode_mk;
 
     #[Url]
+    #[Locked]
     public $kelas;
 
     #[Url]
@@ -42,6 +43,7 @@ class EvaluasiCpmkManager extends Component
     // Data Utama
     public $list_cpmk;
 
+    #[Locked]
     public $metadata = [];
 
     public $prodi_login;

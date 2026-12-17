@@ -479,6 +479,22 @@ class PortofolioTest extends TestCase
             'smt' => '3',
         ]);
 
+        Mahasiswa::create([
+            'nim' => '24303001',
+            'nama' => 'Mahasiswa IF303',
+            'angkatan' => '2024',
+            'prodi' => 'Informatika',
+            'kelas' => 'REG',
+        ]);
+
+        DB::table('penilaian_komponens')->insert([
+            'nim' => '24303001',
+            'kode_mk' => 'IF303',
+            'tahun_akademik' => '2026/2027',
+            'smt' => 'Ganjil',
+            'prodi' => 'Informatika',
+        ]);
+
         $portofolio = Portofolio::create([
             'kode_mk' => 'IF303',
             'angkatan' => '2024',
@@ -498,8 +514,6 @@ class PortofolioTest extends TestCase
             'angkatan' => '2024',
             'kode_mk' => 'IF303',
         ])
-            ->set('metadata.tahun_akademik', '2026/2027')
-            ->set('metadata.semester', 'Ganjil')
             ->set('link_rps', 'https://drive.google.com/rps')
             ->set('lik_jurnal_pengajaran', 'https://drive.google.com/jurnal')
             ->set('link_presensi_kehadiran_mahasiswa', 'https://drive.google.com/presensi')
@@ -518,8 +532,6 @@ class PortofolioTest extends TestCase
             'angkatan' => '2024',
             'kode_mk' => 'IF303',
         ])
-            ->set('metadata.tahun_akademik', '2026/2027')
-            ->set('metadata.semester', 'Ganjil')
             ->set('link_rps', 'https://drive.google.com/rps')
             ->set('lik_jurnal_pengajaran', 'https://drive.google.com/jurnal')
             ->set('link_presensi_kehadiran_mahasiswa', 'https://drive.google.com/presensi')

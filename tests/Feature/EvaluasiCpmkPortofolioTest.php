@@ -230,6 +230,14 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'kelas' => 'A',
         ]);
 
+        DB::table('penilaian_komponens')->insert([
+            'nim' => '2401001',
+            'kode_mk' => 'AP1101',
+            'tahun_akademik' => '2026/2027',
+            'smt' => 'Ganjil',
+            'prodi' => 'profesi apoteker',
+        ]);
+
         $this->actingAs($user);
 
         Livewire::test(EvaluasiCpmkManager::class, [
@@ -255,8 +263,6 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             ->set('cpmk_inputs.CPMK01.perbaikan', 'Perbaikan CPMK01 dengan format CKEditor')
             ->set('cpmk_inputs.CPMK02.refleksi', 'Refleksi CPMK02 dengan format CKEditor')
             ->set('cpmk_inputs.CPMK02.perbaikan', 'Perbaikan CPMK02 dengan format CKEditor')
-            ->set('metadata.tahun_akademik', '2026/2027')
-            ->set('metadata.semester', 'Ganjil')
             ->call('savePortofolio')
             ->assertHasNoErrors();
 
@@ -606,6 +612,14 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'kelas' => '5A',
         ]);
 
+        DB::table('penilaian_komponens')->insert([
+            'nim' => '2457201002354',
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2026/2027',
+            'smt' => 'Ganjil',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
         $this->actingAs($user);
 
         Livewire::test(EvaluasiCpmkManager::class, [
@@ -623,8 +637,6 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             ->set('link_nilai_panjang', '')
             ->set('cpmk_inputs.CPMK1-SIPT4G17.refleksi', 'Refleksi capaian CPMK1 kelas 5A sudah baik.')
             ->set('cpmk_inputs.CPMK1-SIPT4G17.perbaikan', 'Perkaya studi kasus arsitektur sistem di semester berikutnya.')
-            ->set('metadata.tahun_akademik', '2026/2027')
-            ->set('metadata.semester', 'Ganjil')
             ->call('savePortofolio')
             ->assertHasNoErrors();
 
@@ -636,13 +648,21 @@ class EvaluasiCpmkPortofolioTest extends TestCase
 
     private function savePortofolioFor(string $kelas, string $tahun, string $semester): void
     {
+        DB::table('penilaian_komponens')->updateOrInsert([
+            'nim' => '2457201002354',
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => $tahun,
+            'smt' => $semester,
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
         Livewire::test(EvaluasiCpmkManager::class, [
             'angkatan' => '2024',
             'kode_mk' => 'SIPT4G17',
             'kelas' => $kelas,
+            'tahun_akademik' => $tahun,
+            'semester' => $semester,
         ])
-            ->set('metadata.tahun_akademik', $tahun)
-            ->set('metadata.semester', $semester)
             ->set('confirmingPortofolio', true)
             ->set('link_rps', '')
             ->set('lik_jurnal_pengajaran', '')
@@ -749,8 +769,8 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         $this->actingAs($user);
 
         Livewire::test(EvaluasiCpmkManager::class, ['angkatan' => '2024', 'kode_mk' => 'SIX101'])
-            ->set('metadata.tahun_akademik', '-')
-            ->set('metadata.semester', '-')
+            ->assertSet('metadata.tahun_akademik', '-')
+            ->assertSet('metadata.semester', '-')
             ->set('link_rps', '')
             ->set('lik_jurnal_pengajaran', '')
             ->set('link_presensi_kehadiran_mahasiswa', '')
@@ -964,5 +984,91 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         } catch (CannotUpdateLockedPropertyException $e) {
             $this->assertSame('hasInvalidPeriodParam', $e->property);
         }
+    }
+
+    public function test_locked_metadata_and_kelas_reject_client_mutations_while_server_updates_work(): void
+    {
+        $user = User::factory()->create(['role' => 'dosen']);
+        $user->profil()->create([
+            'prodi' => 'S1 Sistem Informasi',
+            'nik' => '777004',
+            'nidn' => '777004',
+            'fakultas' => 'FST',
+        ]);
+
+        MataKuliah::create([
+            'kode_mk' => 'SIX204',
+            'nama_mk' => 'Keamanan Informasi',
+            'prodi' => 'S1 Sistem Informasi',
+            'sks' => 3,
+            'smt' => 5,
+        ]);
+
+        Mahasiswa::create([
+            'nim' => '2457201889',
+            'nama' => 'Budi',
+            'angkatan' => '2024',
+            'prodi' => 'S1 Sistem Informasi',
+            'kelas' => 'A',
+        ]);
+
+        DB::table('penilaian_komponens')->insert([
+            'nim' => '2457201889',
+            'kode_mk' => 'SIX204',
+            'tahun_akademik' => '2024/2025',
+            'smt' => 'Ganjil',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        $this->actingAs($user);
+
+        $cases = [
+            ['kelas', 'B', 'kelas'],
+            ['metadata', ['tahun_akademik' => '2099/2100', 'semester' => 'Genap'], 'metadata'],
+            ['metadata.tahun_akademik', '2099/2100', 'metadata'],
+            ['metadata.semester', 'Genap', 'metadata'],
+        ];
+
+        foreach ($cases as [$property, $payload, $expectedLockedProperty]) {
+            $component = Livewire::withQueryParams([
+                'angkatan' => '2024',
+                'kode_mk' => 'SIX204',
+                'kelas' => 'A',
+                'tahun_akademik' => '2024/2025',
+                'semester' => 'Ganjil',
+            ])->test(EvaluasiCpmkManager::class)
+                ->assertSet('kelas', 'A')
+                ->assertSet('metadata.tahun_akademik', '2024/2025')
+                ->assertSet('metadata.semester', 'Ganjil');
+
+            try {
+                $component->set($property, $payload);
+                $this->fail("Expected CannotUpdateLockedPropertyException for {$property}.");
+            } catch (CannotUpdateLockedPropertyException $e) {
+                $this->assertSame($expectedLockedProperty, $e->property);
+            }
+        }
+
+        // Komponen tetap dapat mengubah $metadata di sisi server saat loadData() dipanggil
+        $serverComponent = Livewire::withQueryParams([
+            'angkatan' => '2024',
+            'kode_mk' => 'SIX204',
+            'kelas' => 'A',
+        ])->test(EvaluasiCpmkManager::class)
+            ->assertSet('kelas', 'A')
+            ->assertSet('metadata.tahun_akademik', '2024/2025')
+            ->assertSet('metadata.semester', 'Ganjil');
+
+        DB::table('penilaian_komponens')->insert([
+            'nim' => '2457201889',
+            'kode_mk' => 'SIX204',
+            'tahun_akademik' => '2025/2026',
+            'smt' => 'Genap',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        $serverComponent->call('loadData')
+            ->assertSet('metadata.tahun_akademik', '2025/2026')
+            ->assertSet('metadata.semester', 'Genap');
     }
 }
