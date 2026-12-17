@@ -858,4 +858,54 @@ class PortofolioTest extends TestCase
         $this->assertSame('2', $download->viewData('metadata')['semester']);
         $this->assertSame('Dr. Terbaru Akhir', $download->viewData('metadata')['dosen_koordinator']);
     }
+
+    public function test_history_marks_legacy_null_portofolio_id_rows_with_legacy_flag(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF309');
+
+        $p2024 = Portofolio::create([
+            'kode_mk' => 'IF309', 'angkatan' => '2024', 'tahun_akademik' => '2024/2025',
+            'semester' => '1', 'kelas' => 'REG', 'prodi' => 'Informatika',
+        ]);
+        $p2025 = Portofolio::create([
+            'kode_mk' => 'IF309', 'angkatan' => '2024', 'tahun_akademik' => '2025/2026',
+            'semester' => '1', 'kelas' => 'REG', 'prodi' => 'Informatika',
+        ]);
+
+        DB::table('portofolio_verifikasis')->insert([
+            [
+                'portofolio_id' => $p2024->id, 'kode_mk' => 'IF309', 'angkatan' => '2024',
+                'role' => 'kaprodi', 'status' => 'Disetujui', 'catatan' => 'Terikat 2024',
+                'revisi_ke' => 0, 'created_at' => now()->subMinute(), 'updated_at' => now()->subMinute(),
+            ],
+            [
+                'portofolio_id' => $p2025->id, 'kode_mk' => 'IF309', 'angkatan' => '2024',
+                'role' => 'kaprodi', 'status' => 'Disetujui', 'catatan' => 'Terikat 2025',
+                'revisi_ke' => 0, 'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF309', 'angkatan' => '2024',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Legacy lintas periode',
+                'revisi_ke' => 0, 'created_at' => now()->subMinutes(2), 'updated_at' => now()->subMinutes(2),
+            ],
+        ]);
+
+        $this->actingAs($user);
+
+        $this->getJson('/portofolio/history/IF309/2024?tahun_akademik=2024/2025&semester=1')
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'histories')
+            ->assertJsonPath('histories.0.catatan', 'Terikat 2024')
+            ->assertJsonPath('histories.0.legacy', false)
+            ->assertJsonPath('histories.1.catatan', 'Legacy lintas periode')
+            ->assertJsonPath('histories.1.legacy', true);
+
+        $this->getJson('/portofolio/history/IF309/2024?tahun_akademik=2025/2026&semester=1')
+            ->assertStatus(200)
+            ->assertJsonCount(2, 'histories')
+            ->assertJsonPath('histories.0.catatan', 'Terikat 2025')
+            ->assertJsonPath('histories.0.legacy', false)
+            ->assertJsonPath('histories.1.catatan', 'Legacy lintas periode')
+            ->assertJsonPath('histories.1.legacy', true);
+    }
 }

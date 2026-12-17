@@ -643,6 +643,7 @@ class PortofolioController extends Controller
                 ->map(function ($item) {
                     $item->created_at_formatted = Carbon::parse($item->created_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB';
                     $item->role_label = ucfirst($item->role);
+                    $item->legacy = $item->portofolio_id === null;
 
                     return $item;
                 });
