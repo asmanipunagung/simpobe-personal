@@ -1,0 +1,112 @@
+# syntax=docker/dockerfile:1
+
+FROM docker.io/library/php:8.4-apache AS php-base
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        unzip \
+        libzip-dev \
+        libpng-dev \
+        libjpeg62-turbo-dev \
+        libfreetype6-dev \
+        libicu-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j"$(nproc)" pdo_mysql zip gd intl bcmath opcache pcntl \
+    && rm -rf /var/lib/apt/lists/* \
+    && a2enmod rewrite headers \
+    && sed -ri -e 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf \
+    && printf 'ServerName localhost\n' > /etc/apache2/conf-available/servername.conf \
+    && a2enconf servername \
+    && mkdir -p /var/run/apache2 /var/lock/apache2 /var/log/apache2 \
+    && chown -R www-data:www-data /var/run/apache2 /var/lock/apache2 /var/log/apache2
+
+COPY docker/prod/apache-vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/prod/php-prod.ini /usr/local/etc/php/conf.d/99-simpobe-prod.ini
+
+WORKDIR /var/www/html
+
+FROM php-base AS vendor
+
+COPY --from=docker.io/library/composer:2 /usr/bin/composer /usr/local/bin/composer
+
+COPY composer.json composer.lock ./
+RUN composer install \
+        --no-dev \
+        --no-interaction \
+        --no-progress \
+        --prefer-dist \
+        --no-scripts \
+        --no-autoloader
+
+COPY app ./app
+COPY bootstrap ./bootstrap
+COPY config ./config
+COPY database ./database
+COPY resources ./resources
+COPY routes ./routes
+COPY artisan ./artisan
+
+RUN mkdir -p \
+        bootstrap/cache \
+        storage/app/private \
+        storage/app/public \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+    && rm -f bootstrap/cache/*.php \
+    && composer dump-autoload --no-dev --optimize --no-interaction
+
+FROM docker.io/library/node:22-alpine AS assets
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY vite.config.js tailwind.config.js postcss.config.js ./
+COPY resources ./resources
+COPY public ./public
+COPY --from=vendor /var/www/html/vendor ./vendor
+
+RUN npm run build
+
+FROM php-base AS runtime
+
+WORKDIR /var/www/html
+
+COPY --chown=root:www-data app ./app
+COPY --chown=root:www-data bootstrap ./bootstrap
+COPY --chown=root:www-data config ./config
+COPY --chown=root:www-data database ./database
+COPY --chown=root:www-data public ./public
+COPY --chown=root:www-data resources ./resources
+COPY --chown=root:www-data routes ./routes
+COPY --chown=root:www-data artisan composer.json composer.lock ./
+
+COPY --from=vendor --chown=root:www-data /var/www/html/vendor ./vendor
+COPY --from=vendor --chown=www-data:www-data /var/www/html/bootstrap/cache ./bootstrap/cache
+COPY --from=assets --chown=root:www-data /app/public/build ./public/build
+
+RUN mkdir -p \
+        storage/app/private \
+        storage/app/public \
+        storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache \
+    && ln -sfn ../storage/app/public /var/www/html/public/storage \
+    && chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache \
+    && chmod -R ug+rwX /var/www/html/storage /var/www/html/bootstrap/cache
+
+COPY --chmod=755 docker/prod/entrypoint.sh /usr/local/bin/simpobe-entrypoint
+
+USER www-data
+
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD php -r '$ctx = stream_context_create(["http" => ["timeout" => 3, "ignore_errors" => true]]); @file_get_contents("http://127.0.0.1:8080/up", false, $ctx); $status = $http_response_header[0] ?? ""; exit(str_contains($status, " 200 ") ? 0 : 1);'
+
+ENTRYPOINT ["/usr/local/bin/simpobe-entrypoint"]
+CMD ["apache2-foreground"]
