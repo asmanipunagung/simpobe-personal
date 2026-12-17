@@ -14,6 +14,20 @@ return [
     */
     'personal_mode' => filter_var(env('SIMPOBE_PERSONAL_MODE', true), FILTER_VALIDATE_BOOL),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Legacy Unmapped MK Visibility
+    |--------------------------------------------------------------------------
+    |
+    | Kompatibilitas data lama: MK yang belum memiliki baris di mk_pengampu tetap
+    | dapat diakses dosen seperti perilaku sebelum pemetaan pengampu lengkap.
+    | Matikan (false) setelah impor mk_pengampu selesai agar akses wajib berbasis
+    | pemetaan pengampu. Risiko saat true: semua dosen dapat melihat/mengubah
+    | portofolio dan penilaian MK yang belum terpetakan.
+    |
+    */
+    'legacy_unmapped_mk_visible' => filter_var(env('SIMPOBE_LEGACY_UNMAPPED_MK_VISIBLE', true), FILTER_VALIDATE_BOOL),
+
     'owner' => [
         'name' => env('SIMPOBE_OWNER_NAME', 'Agung Purwanto, M.Kom.'),
         'email' => env('SIMPOBE_OWNER_EMAIL', 'agoeng@si-unda.local'),

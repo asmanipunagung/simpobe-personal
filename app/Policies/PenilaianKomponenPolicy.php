@@ -47,7 +47,7 @@ class PenilaianKomponenPolicy
 
         $hasMapping = MkPengampu::where('kode_mk', $kodeMk)->exists();
         if (! $hasMapping) {
-            return true;
+            return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
         return $user->mengampuMataKuliah($kodeMk);
@@ -84,7 +84,7 @@ class PenilaianKomponenPolicy
 
         $hasMapping = MkPengampu::where('kode_mk', $kodeMk)->exists();
         if (! $hasMapping) {
-            return true;
+            return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
         return $user->mengampuMataKuliah($kodeMk);

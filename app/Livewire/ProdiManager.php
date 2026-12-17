@@ -32,7 +32,15 @@ class ProdiManager extends Component
 
     public function mount(): void
     {
+        $this->authorizeManagement();
         $this->isAdmin = (int) auth()->user()->level === 1;
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 
     protected function rules()
@@ -47,6 +55,7 @@ class ProdiManager extends Component
 
     public function saveProdi()
     {
+        $this->authorizeManagement();
         $this->validate();
 
         $user = auth()->user();
@@ -81,6 +90,7 @@ class ProdiManager extends Component
 
     public function editProdi(Prodi $prodi)
     {
+        $this->authorizeManagement();
         $this->prodiId = $prodi->id;
         $this->fakultas_id = $prodi->fakultas_id;
         $this->nama_prodi = $prodi->nama_prodi;
@@ -92,6 +102,8 @@ class ProdiManager extends Component
     // --- METODE YANG TADI HILANG ---
     public function confirmProdiDeletion($id)
     {
+        $this->authorizeManagement();
+
         if (! $this->isAdmin) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus program studi.');
 
@@ -103,6 +115,8 @@ class ProdiManager extends Component
 
     public function deleteProdi()
     {
+        $this->authorizeManagement();
+
         if (! $this->isAdmin) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus program studi.');
 
@@ -122,6 +136,8 @@ class ProdiManager extends Component
 
     public function render()
     {
+        $this->authorizeManagement();
+
         $user = auth()->user();
         $query = Prodi::with('fakultas');
 

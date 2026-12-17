@@ -50,8 +50,17 @@ class DosenManager extends Component
 
     public function mount(): void
     {
+        $this->authorizeManagement();
+
         $this->fakultas = Fakultas::currentName();
         $this->prodi = Prodi::currentName();
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 
     public function updatingSearch(): void
@@ -80,9 +89,7 @@ class DosenManager extends Component
 
     public function saveDosen()
     {
-        if (auth()->user()->level != 1) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
 
         $profilId = 'NULL';
         $existingUser = null;
@@ -135,9 +142,7 @@ class DosenManager extends Component
 
     public function editDosen(User $user)
     {
-        if (auth()->user()->level != 1) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
 
         $this->userId = $user->id;
         $this->name = $user->name;
@@ -158,18 +163,16 @@ class DosenManager extends Component
 
     public function confirmDosenDeletion($id)
     {
-        if (auth()->user()->level != 1) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
         $this->userId = $id;
         $this->confirmingDosenDeletion = true;
     }
 
     public function deleteDosen()
     {
-        if (auth()->user()->level != 1) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
         $user = User::find($this->userId);
         if ($user) {
             $user->delete();
@@ -180,6 +183,8 @@ class DosenManager extends Component
 
     public function render()
     {
+        $this->authorizeManagement();
+
         $query = User::query();
 
         if ($this->search) {

@@ -48,6 +48,8 @@ class KetercapaianCplManager extends Component
 
     public function mount()
     {
+        $this->authorizeAccess();
+
         $this->prodi_login = Auth::user()?->profil?->prodi ?: Prodi::currentName();
 
         // Kunci nilai properti prodi ke prodi_login
@@ -67,6 +69,13 @@ class KetercapaianCplManager extends Component
         $this->options_prodi = $options->isNotEmpty() ? $options : collect([$this->prodi_login]);
 
         $this->loadKelasOptions();
+    }
+
+    private function authorizeAccess(): void
+    {
+        $user = Auth::user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 
     public function loadKelasOptions(): void
@@ -109,6 +118,7 @@ class KetercapaianCplManager extends Component
 
     public function cari()
     {
+        $this->authorizeAccess();
         $this->prodi = $this->prodi_login;
 
         $this->validate([
@@ -215,6 +225,8 @@ class KetercapaianCplManager extends Component
 
     public function render()
     {
+        $this->authorizeAccess();
+
         return view('livewire.ketercapaian-cpl-manager');
     }
 }

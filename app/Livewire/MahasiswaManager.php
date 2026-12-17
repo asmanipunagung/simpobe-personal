@@ -96,17 +96,13 @@ class MahasiswaManager extends Component
 
     public function confirmBulkDeletion(): void
     {
-        if (! auth()->user()->isKaprodiOrSetara()) {
-            abort(403);
-        }
+        $this->authorizeManagement();
         $this->confirmingBulkDeletion = true;
     }
 
     public function deleteSelected(): void
     {
-        if (! auth()->user()->isKaprodiOrSetara()) {
-            abort(403);
-        }
+        $this->authorizeManagement();
         if (! empty($this->selectedIds)) {
             Mahasiswa::whereIn('id', $this->selectedIds)->delete();
             $this->selectedIds = [];
@@ -168,6 +164,7 @@ class MahasiswaManager extends Component
 
     public function confirmMahasiswaAddition()
     {
+        $this->authorizeManagement();
         $this->reset(['nim', 'nama', 'angkatan', 'prodi', 'kelas', 'mahasiswaId']);
         $this->prodi = ! empty($this->filterProdi) ? $this->filterProdi : Prodi::currentName();
         $this->confirmingMahasiswaAddition = true;
@@ -175,6 +172,7 @@ class MahasiswaManager extends Component
 
     public function editMahasiswa(Mahasiswa $mahasiswa)
     {
+        $this->authorizeManagement();
         $this->mahasiswaId = $mahasiswa->id;
         $this->nim = $mahasiswa->nim;
         $this->nama = $mahasiswa->nama;
@@ -186,6 +184,8 @@ class MahasiswaManager extends Component
 
     public function saveMahasiswa()
     {
+        $this->authorizeManagement();
+
         $rules = $this->rules;
         $rules['nim'] = 'required|string|unique:mahasiswas,nim,'.$this->mahasiswaId;
         $this->validate($rules);
@@ -204,12 +204,14 @@ class MahasiswaManager extends Component
 
     public function confirmMahasiswaDeletion($id)
     {
+        $this->authorizeManagement();
         $this->mahasiswaId = $id;
         $this->confirmingMahasiswaDeletion = true;
     }
 
     public function deleteMahasiswa()
     {
+        $this->authorizeManagement();
         Mahasiswa::find($this->mahasiswaId)->delete();
         $this->confirmingMahasiswaDeletion = false;
         session()->flash('message', 'Mahasiswa berhasil dihapus.');
@@ -219,11 +221,13 @@ class MahasiswaManager extends Component
 
     public function showImportModal()
     {
+        $this->authorizeManagement();
         $this->confirmingImport = true;
     }
 
     public function downloadTemplate()
     {
+        $this->authorizeManagement();
         $filePath = public_path('templates/mahasiswas.xlsx');
         if (file_exists($filePath)) {
             return response()->download($filePath, 'Template_Mahasiswa.xlsx');
@@ -233,6 +237,7 @@ class MahasiswaManager extends Component
 
     public function importProses()
     {
+        $this->authorizeManagement();
         $this->validate(['file_import' => 'required|mimes:xlsx,xls|max:10240']);
 
         $reader = new Reader;
@@ -281,5 +286,12 @@ class MahasiswaManager extends Component
         } finally {
             $reader->close();
         }
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 }

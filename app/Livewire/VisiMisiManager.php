@@ -40,6 +40,18 @@ class VisiMisiManager extends Component
         'misi' => 'required',
     ];
 
+    public function mount(): void
+    {
+        $this->authorizeManagement();
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
+    }
+
     public function updatedTipe(): void
     {
         if ($this->tipe === 'Universitas') {
@@ -51,6 +63,8 @@ class VisiMisiManager extends Component
 
     public function saveVisiMisi(): void
     {
+        $this->authorizeManagement();
+
         $user = auth()->user();
         if ($user->level != 1) {
             $fakultasUser = $user->profil->fakultas ?? null;
@@ -84,6 +98,8 @@ class VisiMisiManager extends Component
 
     public function editVisiMisi(VisiMisi $vm): void
     {
+        $this->authorizeManagement();
+
         $user = auth()->user();
         if ($user->level != 1) {
             $fakultasUser = $user->profil->fakultas ?? null;
@@ -114,12 +130,16 @@ class VisiMisiManager extends Component
 
     public function confirmVisiMisiDeletion($id): void
     {
+        $this->authorizeManagement();
+
         $this->selectedId = $id;
         $this->confirmingVisiMisiDeletion = true;
     }
 
     public function deleteVisiMisi(): void
     {
+        $this->authorizeManagement();
+
         $user = auth()->user();
         $vm = VisiMisi::findOrFail($this->selectedId);
 
@@ -148,6 +168,8 @@ class VisiMisiManager extends Component
 
     public function render(): \Illuminate\View\View
     {
+        $this->authorizeManagement();
+
         $user = auth()->user();
         $query = VisiMisi::query()->with(['fakultas']);
 

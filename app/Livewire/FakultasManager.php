@@ -26,7 +26,15 @@ class FakultasManager extends Component
 
     public function mount(): void
     {
+        $this->authorizeManagement();
         $this->isAdmin = (int) auth()->user()->level === 1;
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 
     protected function rules()
@@ -39,6 +47,7 @@ class FakultasManager extends Component
 
     public function saveFakultas()
     {
+        $this->authorizeManagement();
         $this->validate();
 
         $user = auth()->user();
@@ -65,6 +74,7 @@ class FakultasManager extends Component
 
     public function editFakultas(Fakultas $fakultas)
     {
+        $this->authorizeManagement();
         $this->fakultasId = $fakultas->id;
         $this->nama_fakultas = $fakultas->nama_fakultas;
         $this->kode_fakultas = $fakultas->kode_fakultas;
@@ -73,6 +83,8 @@ class FakultasManager extends Component
 
     public function confirmFakultasDeletion($id)
     {
+        $this->authorizeManagement();
+
         if (! $this->isAdmin) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus fakultas.');
 
@@ -84,6 +96,8 @@ class FakultasManager extends Component
 
     public function deleteFakultas()
     {
+        $this->authorizeManagement();
+
         if (! $this->isAdmin) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus fakultas.');
 
@@ -96,6 +110,8 @@ class FakultasManager extends Component
 
     public function render()
     {
+        $this->authorizeManagement();
+
         $user = auth()->user();
         $query = Fakultas::query();
 

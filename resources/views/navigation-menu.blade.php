@@ -42,15 +42,19 @@
                                         <div class="border-t border-gray-100"></div>
                                         <x-dropdown-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-dropdown-link>
                                     @endif
-                                    <x-dropdown-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-dropdown-link>
-                                    <x-dropdown-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-dropdown-link>
+                                    @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                                        <x-dropdown-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-dropdown-link>
+                                        <x-dropdown-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-dropdown-link>
+                                    @endif
                                     <div class="border-t border-gray-100"></div>
                                     <x-dropdown-link href="{{ route('visitors.index') }}" :active="request()->routeIs('visitors.*')"> Catatan Pengunjung </x-dropdown-link>
                                 @else
                                     @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
                                         <x-dropdown-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-dropdown-link>
                                     @endif
-                                    <x-dropdown-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-dropdown-link>
+                                    @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                                        <x-dropdown-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-dropdown-link>
+                                    @endif
                                 @endif
                             </x-slot>
                         </x-dropdown>
@@ -149,8 +153,10 @@
                                     <span class="text-blue-600 font-bold">Import Nilai Excel</span> 
                                 </x-dropdown-link>
                                 <x-dropdown-link href="{{ route('portofolio.index') }}" :active="request()->routeIs('portofolio.*')" wire:navigate.hover> Portofolio </x-dropdown-link>
-                                <x-dropdown-link href="{{ route('cpl.ketercapaian') }}" :active="request()->routeIs('cpl.ketercapaian')" wire:navigate.hover> Ketercapaian CPL Mahasiswa </x-dropdown-link>
-                                <x-dropdown-link href="{{ route('cpl.analisis') }}" :active="request()->routeIs('cpl.analisis')" wire:navigate.hover> Analisis CPL </x-dropdown-link>
+                                @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                                    <x-dropdown-link href="{{ route('cpl.ketercapaian') }}" :active="request()->routeIs('cpl.ketercapaian')" wire:navigate.hover> Ketercapaian CPL Mahasiswa </x-dropdown-link>
+                                    <x-dropdown-link href="{{ route('cpl.analisis') }}" :active="request()->routeIs('cpl.analisis')" wire:navigate.hover> Analisis CPL </x-dropdown-link>
+                                @endif
                             </x-slot>
                         </x-dropdown>
                     </div>
@@ -224,14 +230,18 @@
                         @endif
                         <x-responsive-nav-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-responsive-nav-link>
                     @endif
-                    <x-responsive-nav-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-responsive-nav-link>
-                    <x-responsive-nav-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-responsive-nav-link>
+                    @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                        <x-responsive-nav-link href="{{ route('users.dosen') }}" :active="request()->routeIs('users.*')" wire:navigate.hover> Data Dosen </x-responsive-nav-link>
+                        <x-responsive-nav-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-responsive-nav-link>
+                    @endif
                     <x-responsive-nav-link href="{{ route('visitors.index') }}" :active="request()->routeIs('visitors.*')"> Catatan Pengunjung </x-responsive-nav-link>
                 @else
                     @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
                         <x-responsive-nav-link href="{{ route('site-settings.index') }}" :active="request()->routeIs('site-settings.*')" wire:navigate.hover> Pengaturan Situs </x-responsive-nav-link>
                     @endif
-                    <x-responsive-nav-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-responsive-nav-link>
+                    @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                        <x-responsive-nav-link href="{{ route('visi-misi.index') }}" :active="request()->routeIs('visi-misi.*')" wire:navigate.hover> Visi &amp; Misi </x-responsive-nav-link>
+                    @endif
                 @endif
             </div>
 
@@ -260,7 +270,9 @@
                 <x-responsive-nav-link href="{{ route('mahasiswa.index') }}" :active="request()->routeIs('mahasiswa.*')" wire:navigate.hover> Data Mahasiswa </x-responsive-nav-link>
                 <x-responsive-nav-link href="{{ route('penilaian.import') }}" :active="request()->routeIs('penilaian.import')" wire:navigate.hover> Import Nilai Excel </x-responsive-nav-link>
                 <x-responsive-nav-link href="{{ route('portofolio.index') }}" :active="request()->routeIs('portofolio.*')" wire:navigate.hover> Portofolio </x-responsive-nav-link>
-                <x-responsive-nav-link href="{{ route('cpl.ketercapaian') }}" :active="request()->routeIs('cpl.ketercapaian')" wire:navigate.hover> Ketercapaian CPL Mahasiswa </x-responsive-nav-link>
+                @if(auth()->user()->level == 1 || auth()->user()->isKaprodiOrSetara())
+                    <x-responsive-nav-link href="{{ route('cpl.ketercapaian') }}" :active="request()->routeIs('cpl.ketercapaian')" wire:navigate.hover> Ketercapaian CPL Mahasiswa </x-responsive-nav-link>
+                @endif
             </div>
         </div>
 

@@ -45,8 +45,10 @@ Route::get('/', function () {
 Route::get('/informasi-kurikulum', PublicKurikulumManager::class)->name('public.kurikulum');
 Route::get('/panduan', [TutorialController::class, 'index'])->name('tutorial.index');
 Route::get('/panduan/download', [TutorialController::class, 'downloadPdf'])->name('tutorial.pdf');
-Route::get('/rps/{id}/pdf', [RpsPdfController::class, 'generate'])->name('rps.pdf');
-Route::get('/rps/{id}/manual', [RpsPdfController::class, 'generateManual'])->name('rps.manual');
+Route::middleware(['auth:sanctum', 'verified'])->group(function () {
+    Route::get('/rps/{id}/pdf', [RpsPdfController::class, 'generate'])->name('rps.pdf');
+    Route::get('/rps/{id}/manual', [RpsPdfController::class, 'generateManual'])->name('rps.manual');
+});
 Route::get('/lihat/pengunjung', VisitorLogViewer::class)
     ->middleware('visitor.password')
     ->name('visitors.index');
@@ -66,7 +68,8 @@ Route::middleware([
 
     // Route untuk Session Manager (Hanya untuk Level 1)
     Route::get('/sessions', SessionManager::class)
-        ->name('session.index'); // Kamu bisa sesuaikan middleware atau cek manual di komponen
+        ->middleware('role:admin')
+        ->name('session.index');
 
     // Kelompok Menu Kurikulum OBE
     Route::prefix('kurikulum-obe')->group(function () {
@@ -101,7 +104,9 @@ Route::middleware([
         Route::resource('mahasiswa', MahasiswaController::class)->only(['index']);
 
         // KRS (Kartu Rencana Studi)
-        Route::resource('krs', KrsController::class)->only(['index']);
+        Route::resource('krs', KrsController::class)
+            ->only(['index'])
+            ->middleware('role:admin,kaprodi_or_setara');
 
         // Proses Nilai & Import (diproses melalui Livewire NilaiManager / OpenSpout)
         Route::get('/import-nilai', [PenilaianController::class, 'importForm'])->name('penilaian.import');
@@ -124,14 +129,22 @@ Route::middleware([
     // Route untuk download (menggunakan kode_mk dan angkatan)
     Route::match(['get', 'post'], '/portofolio/download/{kode_mk}/{angkatan}', [PortofolioController::class, 'download'])
         ->name('portofolio.download');
-    Route::get('/users/dosen', [DosenController::class, 'index'])->name('users.dosen');
+    Route::middleware('role:admin,kaprodi_or_setara')->group(function () {
+        Route::get('/users/dosen', [DosenController::class, 'index'])->name('users.dosen');
 
-    Route::get('/ketercapaian-cpl', [KetercapaianCplController::class, 'index'])->name('cpl.ketercapaian');
-    Route::get('/ketercapaian-cpl/download', [KetercapaianCplController::class, 'downloadPdf'])->name('cpl.ketercapaian.pdf');
-    Route::get('/analisis-cpl', [AnalisisCplController::class, 'index'])->name('cpl.analisis');
-    Route::get('/analisis-cpl/download', [AnalisisCplController::class, 'downloadPdf'])->name('cpl.analisis.pdf');
-    Route::get('/fakultas', [FakultasController::class, 'index'])->name('fakultas.index');
-    Route::get('/prodi', [ProdiController::class, 'index'])->name('prodi.index');
+        Route::get('/ketercapaian-cpl', [KetercapaianCplController::class, 'index'])->name('cpl.ketercapaian');
+        Route::get('/ketercapaian-cpl/download', [KetercapaianCplController::class, 'downloadPdf'])->name('cpl.ketercapaian.pdf');
+        Route::get('/analisis-cpl', [AnalisisCplController::class, 'index'])->name('cpl.analisis');
+        Route::get('/analisis-cpl/download', [AnalisisCplController::class, 'downloadPdf'])->name('cpl.analisis.pdf');
+        Route::get('/fakultas', [FakultasController::class, 'index'])->name('fakultas.index');
+        Route::get('/prodi', [ProdiController::class, 'index'])->name('prodi.index');
+
+        // Route Visi Misi
+        Route::get('/visi-misi', VisiMisiManager::class)->name('visi-misi.index');
+
+        // Route Site Settings
+        Route::get('/site-settings', SiteSettingManager::class)->name('site-settings.index');
+    });
 
     // Route RPS (Rencana Program Semester)
     Route::get('/rps', RpsList::class)->name('rps.index');
@@ -143,9 +156,4 @@ Route::middleware([
     Route::get('/rps/{id}/excel-nilai-panjang', [RpsPdfController::class, 'generateExcelNilaiPanjang'])->name('rps.excel-nilai-panjang');
     Route::get('/rps/{id}/kelengkapan-pdf', [RpsPdfController::class, 'generateKelengkapanPdf'])->name('rps.kelengkapan-pdf');
 
-    // Route Visi Misi
-    Route::get('/visi-misi', VisiMisiManager::class)->name('visi-misi.index');
-
-    // Route Site Settings (hanya untuk Admin level 1)
-    Route::get('/site-settings', SiteSettingManager::class)->name('site-settings.index');
 });

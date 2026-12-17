@@ -43,10 +43,10 @@ class PortofolioPolicy
         }
 
         // Fallback kompatibilitas: jika mapping mk_pengampu untuk MK ini belum ada,
-        // jangan memutus alur lama; tetap tolak jika mapping ada tapi user bukan pengampu.
+        // perilaku lama dipertahankan selama config legacy_unmapped_mk_visible aktif.
         $hasMapping = MkPengampu::where('kode_mk', $kodeMk)->exists();
         if (! $hasMapping) {
-            return $user->mengampuMataKuliah($kodeMk) || true;
+            return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
         // Ada mapping tapi periode tidak cocok -> coba longgar ke MK saja (pengampu MK).
@@ -78,8 +78,7 @@ class PortofolioPolicy
 
         $hasMapping = MkPengampu::where('kode_mk', $kodeMk)->exists();
         if (! $hasMapping) {
-            // Legacy/seed data tanpa mapping: izinkan dosen (alur lama), blokir tetap berlaku saat mapping ada.
-            return true;
+            return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
         return $user->mengampuMataKuliah($kodeMk);
@@ -136,10 +135,10 @@ class PortofolioPolicy
         }
 
         // Kompatibilitas legacy: bila belum ada mapping mk_pengampu untuk MK ini,
-        // jangan putus alur lama. Jika mapping sudah ada, wajib pengampu.
+        // ikuti config legacy_unmapped_mk_visible. Jika mapping ada, wajib pengampu.
         $hasMapping = MkPengampu::where('kode_mk', $kodeMk)->exists();
         if (! $hasMapping) {
-            return true;
+            return (bool) config('simpobe.legacy_unmapped_mk_visible');
         }
 
         return $user->mengampuMataKuliah($kodeMk);

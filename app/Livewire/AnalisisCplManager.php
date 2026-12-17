@@ -58,6 +58,8 @@ class AnalisisCplManager extends Component
 
     public function mount()
     {
+        $this->authorizeAccess();
+
         // 1. Ambil prodi user login atau fallback prodi tunggal S1 Informatika
         $prodiUser = Auth::user()?->profil?->prodi ?: Prodi::currentName();
         $this->prodi_login = $prodiUser;
@@ -86,6 +88,13 @@ class AnalisisCplManager extends Component
                 $q->where('jabatan_struktural', 'Kaprodi')
                     ->where('prodi', $this->prodi_login);
             })->first();
+    }
+
+    private function authorizeAccess(): void
+    {
+        $user = Auth::user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 
     public function loadKelasOptions(): void
@@ -135,6 +144,8 @@ class AnalisisCplManager extends Component
 
     public function hitungAnalisis()
     {
+        $this->authorizeAccess();
+
         // Force prodi agar tidak bisa diubah via inspect element
         $this->prodi_login = Auth::user()->profil->prodi ?? null;
         $this->prodi = $this->prodi_login;
@@ -240,6 +251,8 @@ class AnalisisCplManager extends Component
 
     public function render()
     {
+        $this->authorizeAccess();
+
         return view('livewire.analisis-cpl-manager');
     }
 }

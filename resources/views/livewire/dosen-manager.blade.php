@@ -39,7 +39,7 @@
                         <span class="text-xs text-gray-400 font-normal">{{ $d->profil->nidn ?? '-' }}</span>
                     </td>
                     <td class="px-6 py-4">
-                        {{ ($d->profil->gelar_depan ?? '') . ' ' . $d->name . ($d->profil->gelar_belakang ? ', ' . $d->profil->gelar_belakang : '') }}
+                        {{ ($d->profil->gelar_depan ?? '') . ' ' . $d->name . ($d->profil?->gelar_belakang ? ', ' . $d->profil->gelar_belakang : '') }}
                         @if($d->level == 1) <span class="ml-1 px-1 bg-amber-100 text-amber-700 text-[9px] rounded font-black uppercase">Admin</span> @endif
                         <div class="text-xs text-indigo-500">{{ $d->email }}</div>
                     </td>

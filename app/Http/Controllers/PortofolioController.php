@@ -71,20 +71,25 @@ class PortofolioController extends Controller
                 return;
             }
 
-            $queryBuilder->where(function ($q) use ($user): void {
+            $legacyVisible = (bool) config('simpobe.legacy_unmapped_mk_visible');
+
+            $queryBuilder->where(function ($q) use ($user, $legacyVisible): void {
                 // MK yang memang diampu user
                 $q->whereExists(function ($sub) use ($user): void {
                     $sub->selectRaw('1')
                         ->from('mk_pengampu')
                         ->whereColumn('mk_pengampu.kode_mk', 'penilaian_komponens.kode_mk')
                         ->where('mk_pengampu.user_id', $user->id);
-                })
-                // Legacy: MK tanpa mapping pengampu sama sekali tetap tampil (alur lama)
-                    ->orWhereNotExists(function ($sub): void {
+                });
+
+                if ($legacyVisible) {
+                    // Legacy: MK tanpa mapping pengampu sama sekali tetap tampil.
+                    $q->orWhereNotExists(function ($sub): void {
                         $sub->selectRaw('1')
                             ->from('mk_pengampu')
                             ->whereColumn('mk_pengampu.kode_mk', 'penilaian_komponens.kode_mk');
                     });
+                }
             });
         };
 
