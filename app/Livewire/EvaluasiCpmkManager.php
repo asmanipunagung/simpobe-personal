@@ -240,7 +240,7 @@ class EvaluasiCpmkManager extends Component
                 ->first();
 
         $this->metadata = [
-            'semester' => $info->semester ?? $info->smt ?? '-',
+            'semester' => $info->smt ?? $info->semester ?? '-',
             'tahun_akademik' => $info->tahun_akademik ?? $info->thn_akademik ?? '-',
             'mata_kuliah' => $mk_check->nama_mk,
             'dosen_koordinator' => $info->dosen1 ?? '-',

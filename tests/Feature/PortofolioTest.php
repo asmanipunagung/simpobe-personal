@@ -920,4 +920,106 @@ class PortofolioTest extends TestCase
             ->assertJsonPath('histories.1.catatan', 'Legacy lintas periode')
             ->assertJsonPath('histories.1.legacy', true);
     }
+
+    public function test_portofolio_uses_smt_consistently_when_semester_and_smt_columns_differ(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF310');
+
+        Mahasiswa::create([
+            'nim' => '24310001',
+            'nama' => 'Mahasiswa IF310',
+            'angkatan' => '2024',
+            'prodi' => 'Informatika',
+            'kelas' => 'REG',
+        ]);
+
+        if (! Schema::hasColumn('penilaian_komponens', 'semester')) {
+            Schema::table('penilaian_komponens', function (Blueprint $table) {
+                $table->string('semester')->nullable();
+            });
+        }
+
+        DB::table('penilaian_komponens')->insert([
+            'nim' => '24310001',
+            'kode_mk' => 'IF310',
+            'prodi' => 'Informatika',
+            'tahun_akademik' => '2025/2026',
+            'smt' => 'Ganjil',
+            'semester' => '3',
+            'dosen1' => 'Dr. Konsisten',
+        ]);
+
+        $this->actingAs($user);
+
+        // 1. Simpan portofolio via EvaluasiCpmkManager -> kunci semester harus mengikuti smt ('Ganjil'), bukan kolom semester ('3')
+        Livewire::test(EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'IF310',
+        ])
+            ->assertSet('metadata.semester', 'Ganjil')
+            ->set('link_rps', 'https://drive.google.com/file/d/if310-rps')
+            ->call('savePortofolio')
+            ->assertHasNoErrors();
+
+        $saved = Portofolio::where('kode_mk', 'IF310')->firstOrFail();
+        $this->assertSame('Ganjil', $saved->semester);
+        $this->assertSame('2025/2026', $saved->tahun_akademik);
+        $this->assertSame('REG', $saved->kelas);
+
+        // 2. Ditemukan kembali oleh daftar Livewire PortofolioManager beserta link edit
+        $manager = Livewire::test(PortofolioManager::class);
+        $managerRow = collect($manager->viewData('data_portofolio')->items())->firstWhere('kode_mk', 'IF310');
+        $this->assertNotNull($managerRow);
+        $this->assertTrue($managerRow->hasPortofolio);
+        $this->assertSame($saved->id, $managerRow->portofolio_id);
+        $this->assertSame('Ganjil', $managerRow->semester);
+
+        $managerEditUrl = route('penilaian.evaluasi_cpmk_hasil', [
+            'kode_mk' => 'IF310',
+            'angkatan' => '2024',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+        ]);
+        $manager->assertSee(e($managerEditUrl), false);
+
+        // 3. Ditemukan kembali oleh daftar PortofolioController::index beserta link edit
+        $indexResponse = $this->get('/penilaian-obe/portofolio');
+        $indexResponse->assertStatus(200);
+        $indexRow = collect($indexResponse->viewData('data_portofolio')->items())->firstWhere('kode_mk', 'IF310');
+        $this->assertNotNull($indexRow);
+        $this->assertTrue($indexRow->hasPortofolio);
+        $this->assertSame('Ganjil', (string) $indexRow->semester);
+
+        $indexEditUrl = route('penilaian.evaluasi_cpmk_hasil', [
+            'angkatan' => '2024',
+            'kode_mk' => 'IF310',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Ganjil',
+        ]);
+        $indexResponse->assertSee(e($indexEditUrl), false);
+
+        // 4. Membuka link edit (dengan query params dari daftar) memuat kembali data portofolio yang tersimpan
+        Livewire::withQueryParams([
+            'angkatan' => '2024',
+            'kode_mk' => 'IF310',
+            'tahun_akademik' => '2025/2026',
+            'semester' => (string) $indexRow->semester,
+            'kelas' => 'REG',
+        ])->test(EvaluasiCpmkManager::class)
+            ->assertSet('hasPortofolio', true)
+            ->assertSet('metadata.semester', 'Ganjil')
+            ->assertSet('link_rps', 'https://drive.google.com/file/d/if310-rps');
+
+        // 5. Link unduh juga menemukan portofolio dan menampilkan metadata semester dari smt ('Ganjil')
+        $download = $this->get(route('portofolio.download', [
+            'kode_mk' => 'IF310',
+            'angkatan' => '2024',
+            'tahun_akademik' => '2025/2026',
+            'semester' => (string) $indexRow->semester,
+        ]));
+        $download->assertStatus(200);
+        $this->assertSame($saved->id, $download->viewData('portofolio')->id);
+        $this->assertSame('Ganjil', $download->viewData('metadata')['semester']);
+    }
 }

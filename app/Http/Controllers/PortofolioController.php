@@ -285,7 +285,7 @@ class PortofolioController extends Controller
             ->first();
 
         $metadata = $info ? [
-            'semester' => $info->semester ?? $info->smt ?? '-',
+            'semester' => $info->smt ?? $info->semester ?? '-',
             'tahun_akademik' => $info->tahun_akademik ?? '-',
             'dosen_koordinator' => $info->dosen1 ?? '-',
             'dosen_anggota' => $info->dosen2 ?? '-',
