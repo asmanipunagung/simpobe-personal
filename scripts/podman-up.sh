@@ -36,6 +36,9 @@ if ! podman image exists "${WEB_IMAGE}"; then
 fi
 
 if ! podman container exists "${DB_NAME_CTR}"; then
+    # MARIADB_PASSWORD hanya berlaku saat volume DB pertama kali dibuat. Untuk volume
+    # lama, ganti password manual:
+    #   podman exec -it "${DB_NAME_CTR}" mariadb -uroot -p -e "ALTER USER '${DB_USERNAME}'@'%' IDENTIFIED BY '<password-baru>'; FLUSH PRIVILEGES;"
     export MARIADB_PASSWORD="${DB_PASSWORD}" MARIADB_ROOT_PASSWORD="${DB_ROOT_PASSWORD}"
     podman run -d \
         --name "${DB_NAME_CTR}" \
