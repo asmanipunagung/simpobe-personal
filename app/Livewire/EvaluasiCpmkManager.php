@@ -192,9 +192,10 @@ class EvaluasiCpmkManager extends Component
 
         $this->loadListCpmk();
 
-        $portofolio = Portofolio::with('details')
-            ->where($this->portofolioScope())
-            ->first();
+        $scope = $this->resolvePortofolioScope();
+        $portofolio = $scope
+            ? Portofolio::with('details')->where($scope)->first()
+            : null;
 
         $portofolioDetailMap = [];
         if ($portofolio) {
@@ -445,7 +446,7 @@ class EvaluasiCpmkManager extends Component
         }
     }
 
-    public function savePortofolio()
+    public function savePortofolio(): bool
     {
         // 0. Auto-fix URL scheme jika pengguna tidak mengetikkan http:// atau https://
         $urlFields = [
@@ -554,35 +555,63 @@ class EvaluasiCpmkManager extends Component
 
             session()->flash('message', 'Portofolio Berhasil Disimpan.');
 
+            return true;
+
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
             session()->flash('error', 'Gagal menyimpan portofolio: '.$e->getMessage());
+
+            return false;
         }
     }
 
     /**
-     * Kunci unik portofolio (sama dengan portofolios_scope_unique).
+     * Kunci unik portofolio (sama dengan portofolios_scope_unique); null bila periode akademik tidak valid.
      *
-     * @return array{kode_mk: mixed, angkatan: mixed, tahun_akademik: string, semester: string, kelas: string}
+     * @return array{kode_mk: mixed, angkatan: mixed, tahun_akademik: string, semester: string, kelas: string}|null
      */
-    protected function portofolioScope(): array
+    protected function resolvePortofolioScope(): ?array
     {
-        $tahun = $this->metadata['tahun_akademik'] ?? null;
-        $semester = $this->metadata['semester'] ?? null;
+        $tahun = trim((string) ($this->metadata['tahun_akademik'] ?? ''));
+        $semester = trim((string) ($this->metadata['semester'] ?? ''));
+
+        if ($tahun === '' || $tahun === '-' || $semester === '' || $semester === '-') {
+            return null;
+        }
 
         return [
             'kode_mk' => $this->kode_mk,
             'angkatan' => $this->angkatan,
-            'tahun_akademik' => ($tahun && $tahun !== '-') ? (string) $tahun : '2026/2027',
-            'semester' => ($semester && $semester !== '-') ? (string) $semester : 'Ganjil',
+            'tahun_akademik' => $tahun,
+            'semester' => $semester,
             'kelas' => $this->kelas ?: 'REG',
         ];
     }
 
+    /**
+     * @return array{kode_mk: mixed, angkatan: mixed, tahun_akademik: string, semester: string, kelas: string}
+     *
+     * @throws ValidationException
+     */
+    protected function portofolioScope(): array
+    {
+        $scope = $this->resolvePortofolioScope();
+
+        if ($scope === null) {
+            throw ValidationException::withMessages([
+                'metadata' => 'Tahun akademik dan semester belum tersedia untuk mata kuliah ini. Portofolio tidak dapat disimpan sebelum data penilaian periode tersebut ada.',
+            ]);
+        }
+
+        return $scope;
+    }
+
     public function submitPortofolioRevision(): void
     {
-        $this->savePortofolio();
+        if (! $this->savePortofolio()) {
+            return;
+        }
 
         $portofolio = Portofolio::where($this->portofolioScope())->first();
 
