@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -51,6 +52,22 @@ class Portofolio extends Model
     public function mkPengampu(): HasMany
     {
         return $this->hasMany(MkPengampu::class, 'kode_mk', 'kode_mk');
+    }
+
+    public function scopeDiampuOleh(Builder $query, User|int $user, bool $onlyKoordinator = false): Builder
+    {
+        $userId = $user instanceof User ? $user->id : $user;
+
+        return $query->whereExists(function ($sub) use ($userId, $onlyKoordinator): void {
+            $sub->selectRaw('1')
+                ->from('mk_pengampu')
+                ->whereColumn('mk_pengampu.kode_mk', 'portofolios.kode_mk')
+                ->whereColumn('mk_pengampu.tahun_akademik', 'portofolios.tahun_akademik')
+                ->whereColumn('mk_pengampu.semester', 'portofolios.semester')
+                ->whereRaw("mk_pengampu.kelas = COALESCE(NULLIF(portofolios.kelas, ''), 'REG')")
+                ->where('mk_pengampu.user_id', $userId)
+                ->when($onlyKoordinator, fn ($q) => $q->where('mk_pengampu.is_koordinator', true));
+        });
     }
 
     /**

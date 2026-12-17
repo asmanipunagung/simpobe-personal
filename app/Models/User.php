@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -180,6 +181,31 @@ class User extends Authenticatable
         )
             ->withPivot(['tahun_akademik', 'semester', 'kelas', 'is_koordinator'])
             ->withTimestamps();
+    }
+
+    public function mataKuliahQuery(
+        ?string $tahunAkademik = null,
+        ?string $semester = null,
+        ?string $kelas = null,
+        bool $onlyKoordinator = false
+    ): Builder {
+        return MataKuliah::query()->diampuOleh($this, $tahunAkademik, $semester, $kelas, $onlyKoordinator);
+    }
+
+    public function mengampuMataKuliah(
+        string $kodeMk,
+        ?string $tahunAkademik = null,
+        ?string $semester = null,
+        ?string $kelas = null,
+        bool $onlyKoordinator = false
+    ): bool {
+        $query = $this->mkPengampu()->forOffering($kodeMk, $tahunAkademik, $semester, $kelas);
+
+        if ($onlyKoordinator) {
+            $query->koordinator();
+        }
+
+        return $query->exists();
     }
 
     /**
