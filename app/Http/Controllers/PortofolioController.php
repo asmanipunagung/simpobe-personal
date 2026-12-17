@@ -611,9 +611,28 @@ class PortofolioController extends Controller
 
         $histories = [];
         if (Schema::hasTable('portofolio_verifikasis')) {
+            $hasKelasColumn = Schema::hasColumn('portofolio_verifikasis', 'kelas');
+            $targetKelas = $request->filled('kelas')
+                ? (string) $request->get('kelas')
+                : ($portofolio->kelas ?: null);
+
             $histories = DB::table('portofolio_verifikasis')
-                ->where('portofolio_id', $portofolio->id)
+                ->where(function ($query) use ($portofolio, $hasKelasColumn, $targetKelas) {
+                    $query->where('portofolio_id', $portofolio->id)
+                        ->orWhere(function ($legacy) use ($portofolio, $hasKelasColumn, $targetKelas) {
+                            $legacy->whereNull('portofolio_id')
+                                ->where('kode_mk', $portofolio->kode_mk)
+                                ->where('angkatan', $portofolio->angkatan)
+                                ->when($hasKelasColumn && $targetKelas !== null, function ($q) use ($targetKelas) {
+                                    $q->where(function ($sq) use ($targetKelas) {
+                                        $sq->where('kelas', $targetKelas)
+                                            ->orWhereNull('kelas');
+                                    });
+                                });
+                        });
+                })
                 ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc')
                 ->get()
                 ->map(function ($item) {
                     $item->created_at_formatted = Carbon::parse($item->created_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB';

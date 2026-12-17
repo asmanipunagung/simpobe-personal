@@ -672,4 +672,103 @@ class PortofolioTest extends TestCase
         $this->assertCount(4, $page2->items());
         $this->assertSame(2, $page2->currentPage());
     }
+
+    public function test_history_includes_legacy_null_portofolio_id_rows_matching_scope(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF305');
+
+        $p2024 = Portofolio::create([
+            'kode_mk' => 'IF305', 'angkatan' => '2024', 'tahun_akademik' => '2024/2025',
+            'semester' => '1', 'kelas' => 'A', 'prodi' => 'Informatika',
+        ]);
+        $p2025 = Portofolio::create([
+            'kode_mk' => 'IF305', 'angkatan' => '2024', 'tahun_akademik' => '2025/2026',
+            'semester' => '1', 'kelas' => 'A', 'prodi' => 'Informatika',
+        ]);
+
+        DB::table('portofolio_verifikasis')->insert([
+            [
+                'portofolio_id' => $p2024->id, 'kode_mk' => 'IF305', 'angkatan' => '2024',
+                'role' => 'kaprodi', 'status' => 'Disetujui', 'catatan' => 'Riwayat terikat 2024',
+                'revisi_ke' => 0, 'created_at' => now()->subMinute(), 'updated_at' => now()->subMinute(),
+            ],
+            [
+                'portofolio_id' => $p2025->id, 'kode_mk' => 'IF305', 'angkatan' => '2024',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Riwayat terikat 2025',
+                'revisi_ke' => 0, 'created_at' => now(), 'updated_at' => now(),
+            ],
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF305', 'angkatan' => '2024',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Riwayat lama tanpa portofolio_id',
+                'revisi_ke' => 0, 'created_at' => now()->subMinutes(2), 'updated_at' => now()->subMinutes(2),
+            ],
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF999', 'angkatan' => '2024',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Riwayat MK lain',
+                'revisi_ke' => 0, 'created_at' => now()->subMinutes(3), 'updated_at' => now()->subMinutes(3),
+            ],
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF305', 'angkatan' => '2023',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Riwayat angkatan lain',
+                'revisi_ke' => 0, 'created_at' => now()->subMinutes(4), 'updated_at' => now()->subMinutes(4),
+            ],
+        ]);
+
+        $this->actingAs($user);
+
+        $response = $this->getJson('/portofolio/history/IF305/2024?tahun_akademik=2024/2025&semester=1&kelas=A');
+        $response->assertStatus(200)
+            ->assertJsonCount(2, 'histories');
+
+        $catatanList = collect($response->json('histories'))->pluck('catatan')->all();
+        $this->assertSame(['Riwayat terikat 2024', 'Riwayat lama tanpa portofolio_id'], $catatanList);
+    }
+
+    public function test_history_legacy_null_portofolio_id_respects_kelas_column_when_present(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF306');
+
+        if (! Schema::hasColumn('portofolio_verifikasis', 'kelas')) {
+            Schema::table('portofolio_verifikasis', function (Blueprint $table) {
+                $table->string('kelas')->nullable();
+            });
+        }
+
+        Portofolio::create([
+            'kode_mk' => 'IF306', 'angkatan' => '2024', 'tahun_akademik' => '2024/2025',
+            'semester' => '1', 'kelas' => 'A', 'prodi' => 'Informatika',
+        ]);
+        Portofolio::create([
+            'kode_mk' => 'IF306', 'angkatan' => '2024', 'tahun_akademik' => '2024/2025',
+            'semester' => '1', 'kelas' => 'B', 'prodi' => 'Informatika',
+        ]);
+
+        DB::table('portofolio_verifikasis')->insert([
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF306', 'angkatan' => '2024', 'kelas' => 'A',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Legacy kelas A',
+                'revisi_ke' => 0, 'created_at' => now()->subMinute(), 'updated_at' => now()->subMinute(),
+            ],
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF306', 'angkatan' => '2024', 'kelas' => 'B',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Legacy kelas B',
+                'revisi_ke' => 0, 'created_at' => now()->subMinutes(2), 'updated_at' => now()->subMinutes(2),
+            ],
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF306', 'angkatan' => '2024', 'kelas' => null,
+                'role' => 'kaprodi', 'status' => 'Disetujui', 'catatan' => 'Legacy tanpa kelas',
+                'revisi_ke' => 0, 'created_at' => now()->subMinutes(3), 'updated_at' => now()->subMinutes(3),
+            ],
+        ]);
+
+        $this->actingAs($user);
+
+        $resA = $this->getJson('/portofolio/history/IF306/2024?tahun_akademik=2024/2025&semester=1&kelas=A');
+        $resA->assertStatus(200)->assertJsonCount(2, 'histories');
+        $this->assertSame(['Legacy kelas A', 'Legacy tanpa kelas'], collect($resA->json('histories'))->pluck('catatan')->all());
+
+        $resB = $this->getJson('/portofolio/history/IF306/2024?tahun_akademik=2024/2025&semester=1&kelas=B');
+        $resB->assertStatus(200)->assertJsonCount(2, 'histories');
+        $this->assertSame(['Legacy kelas B', 'Legacy tanpa kelas'], collect($resB->json('histories'))->pluck('catatan')->all());
+    }
 }
