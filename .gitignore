@@ -27,3 +27,6 @@ yarn-error.log
 /Course Moodle.mbz
 /brain/
 /scratch/
+
+# Dump SQL (berisi data mahasiswa)
+*.sql
