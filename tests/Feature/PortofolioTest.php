@@ -771,4 +771,50 @@ class PortofolioTest extends TestCase
         $resB->assertStatus(200)->assertJsonCount(2, 'histories');
         $this->assertSame(['Legacy kelas B', 'Legacy tanpa kelas'], collect($resB->json('histories'))->pluck('catatan')->all());
     }
+
+    public function test_history_uses_resolved_portofolio_kelas_and_restricts_null_kelas_legacy_rows(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF307');
+
+        if (! Schema::hasColumn('portofolio_verifikasis', 'kelas')) {
+            Schema::table('portofolio_verifikasis', function (Blueprint $table) {
+                $table->string('kelas')->nullable();
+            });
+        }
+
+        Portofolio::create([
+            'kode_mk' => 'IF307', 'angkatan' => '2024', 'tahun_akademik' => '2024/2025',
+            'semester' => '1', 'kelas' => null, 'prodi' => 'Informatika',
+        ]);
+
+        DB::table('portofolio_verifikasis')->insert([
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF307', 'angkatan' => '2024', 'kelas' => 'A',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Legacy kelas A',
+                'revisi_ke' => 0, 'created_at' => now()->subMinute(), 'updated_at' => now()->subMinute(),
+            ],
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF307', 'angkatan' => '2024', 'kelas' => 'B',
+                'role' => 'kaprodi', 'status' => 'Ditolak', 'catatan' => 'Legacy kelas B',
+                'revisi_ke' => 0, 'created_at' => now()->subMinutes(2), 'updated_at' => now()->subMinutes(2),
+            ],
+            [
+                'portofolio_id' => null, 'kode_mk' => 'IF307', 'angkatan' => '2024', 'kelas' => null,
+                'role' => 'kaprodi', 'status' => 'Disetujui', 'catatan' => 'Legacy tanpa kelas',
+                'revisi_ke' => 0, 'created_at' => now()->subMinutes(3), 'updated_at' => now()->subMinutes(3),
+            ],
+        ]);
+
+        $this->actingAs($user);
+
+        // Portofolio memiliki kelas NULL dan request tanpa kelas -> hanya legacy kelas NULL (tidak membocorkan A/B)
+        $resNoParam = $this->getJson('/portofolio/history/IF307/2024?tahun_akademik=2024/2025&semester=1');
+        $resNoParam->assertStatus(200)->assertJsonCount(1, 'histories');
+        $this->assertSame(['Legacy tanpa kelas'], collect($resNoParam->json('histories'))->pluck('catatan')->all());
+
+        // Request mengirim kelas=A namun portofolio hasil resolve memiliki kelas NULL -> target kelas tetap dari portofolio (NULL)
+        $resWithParam = $this->getJson('/portofolio/history/IF307/2024?tahun_akademik=2024/2025&semester=1&kelas=A');
+        $resWithParam->assertStatus(200)->assertJsonCount(1, 'histories');
+        $this->assertSame(['Legacy tanpa kelas'], collect($resWithParam->json('histories'))->pluck('catatan')->all());
+    }
 }

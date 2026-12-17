@@ -612,9 +612,7 @@ class PortofolioController extends Controller
         $histories = [];
         if (Schema::hasTable('portofolio_verifikasis')) {
             $hasKelasColumn = Schema::hasColumn('portofolio_verifikasis', 'kelas');
-            $targetKelas = $request->filled('kelas')
-                ? (string) $request->get('kelas')
-                : ($portofolio->kelas ?: null);
+            $targetKelas = filled($portofolio->kelas) ? (string) $portofolio->kelas : null;
 
             $histories = DB::table('portofolio_verifikasis')
                 ->where(function ($query) use ($portofolio, $hasKelasColumn, $targetKelas) {
@@ -623,7 +621,13 @@ class PortofolioController extends Controller
                             $legacy->whereNull('portofolio_id')
                                 ->where('kode_mk', $portofolio->kode_mk)
                                 ->where('angkatan', $portofolio->angkatan)
-                                ->when($hasKelasColumn && $targetKelas !== null, function ($q) use ($targetKelas) {
+                                ->when($hasKelasColumn, function ($q) use ($targetKelas) {
+                                    if ($targetKelas === null) {
+                                        $q->whereNull('kelas');
+
+                                        return;
+                                    }
+
                                     $q->where(function ($sq) use ($targetKelas) {
                                         $sq->where('kelas', $targetKelas)
                                             ->orWhereNull('kelas');
