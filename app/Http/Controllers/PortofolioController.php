@@ -157,7 +157,9 @@ class PortofolioController extends Controller
         $data_portofolio = $data_portofolio->through(function ($item) use ($isApoteker) {
             $itemKelas = $isApoteker ? ($item->kelas ?? null) : null;
 
-            $portofolioQuery = Portofolio::where('kode_mk', $item->kode_mk);
+            $portofolioQuery = Portofolio::where('kode_mk', $item->kode_mk)
+                ->where('tahun_akademik', $item->tahun_akademik)
+                ->where('semester', (string) $item->semester);
             if ($isApoteker && $itemKelas) {
                 $portofolioQuery->where(function ($q) use ($itemKelas) {
                     $q->where('kelas', $itemKelas)->orWhereNull('kelas');
@@ -269,14 +271,21 @@ class PortofolioController extends Controller
         $fakultasName = $prodiModel?->fakultas?->nama_fakultas ?? 'Sains dan Teknologi';
         $kodeFakultas = $prodiModel?->fakultas?->kode_fakultas ?? 'FST';
 
-        // 2. Metadata
+        // 2. Portofolio & Metadata (terikat ke periode portofolio hasil pencarian)
+        $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $kelas, ['details'])
+            ?? abort(404, 'Portofolio untuk periode yang diminta tidak ditemukan.');
+
         $info = DB::table('penilaian_komponens')
             ->where('kode_mk', $kode_mk)
             ->whereIn('prodi', $prodiVariants)
+            ->when(filled($portofolio->tahun_akademik), fn ($q) => $q->where('tahun_akademik', (string) $portofolio->tahun_akademik))
+            ->when(filled($portofolio->semester), fn ($q) => $q->where('smt', (string) $portofolio->semester))
+            ->orderByDesc('tahun_akademik')
+            ->orderByDesc('id')
             ->first();
 
         $metadata = $info ? [
-            'semester' => $info->semester ?? $info->smt ?? '-',
+            'semester' => $info->smt ?? $info->semester ?? '-',
             'tahun_akademik' => $info->tahun_akademik ?? '-',
             'dosen_koordinator' => $info->dosen1 ?? '-',
             'dosen_anggota' => $info->dosen2 ?? '-',
@@ -314,21 +323,6 @@ class PortofolioController extends Controller
         $metode_penilaians = MetodePenilaian::where('kode_mk', $kode_mk)->whereIn('prodi', $prodiVariants)->orderBy('kode_cpmk', 'asc')->get();
 
         // 5. Mahasiswa & Nilai
-        $portofolio = Portofolio::with('details')
-            ->where('kode_mk', $kode_mk)
-            ->where('angkatan', $angkatan)
-            ->when($kelas, fn ($q) => $q->where(function ($sq) use ($kelas) {
-                $sq->where('kelas', $kelas)->orWhereNull('kelas');
-            }))
-            ->first();
-
-        if (! $portofolio) {
-            $portofolio = Portofolio::with('details')
-                ->where('kode_mk', $kode_mk)
-                ->where('angkatan', $angkatan)
-                ->firstOrFail();
-        }
-
         $listCpmkQuery = RelasiCapaian::where('kode_mk', $kode_mk)
             ->select('kode_cpmk', 'kode_cpl')
             ->distinct()
@@ -605,11 +599,9 @@ class PortofolioController extends Controller
         return response()->json(['success' => true]);
     }
 
-    public function history($kode_mk, $angkatan): JsonResponse
+    public function history(Request $request, $kode_mk, $angkatan): JsonResponse
     {
-        $portofolio = Portofolio::where('kode_mk', $kode_mk)
-            ->where('angkatan', $angkatan)
-            ->first();
+        $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $request->get('kelas'));
 
         if (! $portofolio) {
             return response()->json([
@@ -621,14 +613,37 @@ class PortofolioController extends Controller
 
         $histories = [];
         if (Schema::hasTable('portofolio_verifikasis')) {
+            $hasKelasColumn = Schema::hasColumn('portofolio_verifikasis', 'kelas');
+            $targetKelas = filled($portofolio->kelas) ? (string) $portofolio->kelas : null;
+
             $histories = DB::table('portofolio_verifikasis')
-                ->where('kode_mk', $kode_mk)
-                ->where('angkatan', $angkatan)
+                ->where(function ($query) use ($portofolio, $hasKelasColumn, $targetKelas) {
+                    $query->where('portofolio_id', $portofolio->id)
+                        ->orWhere(function ($legacy) use ($portofolio, $hasKelasColumn, $targetKelas) {
+                            $legacy->whereNull('portofolio_id')
+                                ->where('kode_mk', $portofolio->kode_mk)
+                                ->where('angkatan', $portofolio->angkatan)
+                                ->when($hasKelasColumn, function ($q) use ($targetKelas) {
+                                    if ($targetKelas === null) {
+                                        $q->whereNull('kelas');
+
+                                        return;
+                                    }
+
+                                    $q->where(function ($sq) use ($targetKelas) {
+                                        $sq->where('kelas', $targetKelas)
+                                            ->orWhereNull('kelas');
+                                    });
+                                });
+                        });
+                })
                 ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc')
                 ->get()
                 ->map(function ($item) {
                     $item->created_at_formatted = Carbon::parse($item->created_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB';
                     $item->role_label = ucfirst($item->role);
+                    $item->legacy = $item->portofolio_id === null;
 
                     return $item;
                 });
@@ -646,5 +661,29 @@ class PortofolioController extends Controller
                 'verified_dekan_at' => $portofolio->verified_dekan_at ? Carbon::parse($portofolio->verified_dekan_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null,
             ],
         ]);
+    }
+
+    /**
+     * Cari portofolio sesuai periode. Tahun akademik, semester, dan kelas dari request
+     * membatasi hasil tanpa fallback ke periode lain; tanpa periode, diambil yang terbaru.
+     *
+     * @param  array<int, string>  $with
+     */
+    protected function findPortofolio(Request $request, $kode_mk, $angkatan, ?string $kelas = null, array $with = []): ?Portofolio
+    {
+        $tahun = $request->filled('tahun_akademik') ? (string) $request->get('tahun_akademik') : null;
+        $semester = $request->filled('semester') ? (string) $request->get('semester') : null;
+
+        return Portofolio::with($with)
+            ->where('kode_mk', $kode_mk)
+            ->where('angkatan', $angkatan)
+            ->when($tahun, fn ($q) => $q->where('tahun_akademik', $tahun))
+            ->when($semester, fn ($q) => $q->where('semester', $semester))
+            ->when($kelas, fn ($q) => $q->where(function ($sq) use ($kelas) {
+                $sq->where('kelas', $kelas)->orWhereNull('kelas');
+            }))
+            ->orderByDesc('tahun_akademik')
+            ->orderByDesc('id')
+            ->first();
     }
 }

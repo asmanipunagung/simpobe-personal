@@ -111,21 +111,21 @@
             <td class="border border-gray-200 px-6 py-4 text-center">
                 <div class="flex items-center justify-center gap-2">
                     @if($dt->hasPortofolio)
-                        <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $dt->kode_mk, 'angkatan' => $dt->angkatan, 'kelas' => $dt->kelas ?? null, 'prodi' => $dt->prodi ?? null])) }}" 
+                        <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $dt->kode_mk, 'angkatan' => $dt->angkatan, 'tahun_akademik' => $dt->tahun_akademik, 'semester' => $dt->semester, 'kelas' => $dt->kelas ?? null, 'prodi' => $dt->prodi ?? null])) }}" 
                            target="_blank"
                            class="inline-flex items-center px-3 py-2 bg-emerald-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-700 shadow-sm transition" title="Download PDF">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
                             </svg>
                         </a>
-                        <a href="{{ route('penilaian.evaluasi_cpmk_hasil', array_filter(['angkatan' => $dt->angkatan, 'kode_mk' => $dt->kode_mk, 'kelas' => $dt->kelas ?? null])) }}" 
+                        <a href="{{ route('penilaian.evaluasi_cpmk_hasil', array_filter(['angkatan' => $dt->angkatan, 'kode_mk' => $dt->kode_mk, 'tahun_akademik' => $dt->tahun_akademik, 'semester' => (string) $dt->semester, 'kelas' => $dt->kelas ?? null])) }}" 
                            class="inline-flex items-center px-3 py-2 bg-indigo-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-indigo-700 shadow-sm transition" title="Edit Portofolio">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                             </svg>
                         </a>
                         <button type="button" 
-                                onclick="openHistoryModal('{{ $dt->kode_mk }}', '{{ $dt->angkatan }}')" 
+                                onclick="openHistoryModal('{{ $dt->kode_mk }}', '{{ $dt->angkatan }}', @js(['tahun_akademik' => $dt->tahun_akademik, 'semester' => (string) $dt->semester, 'kelas' => $dt->kelas ?? null]))" 
                                 class="inline-flex items-center px-3 py-2 bg-slate-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-slate-800 shadow-sm transition" title="Riwayat Verifikasi">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -136,7 +136,7 @@
                             Belum Terisi
                         </div>
                         @if($dt->angkatan)
-                            <a href="{{ route('penilaian.evaluasi_cpmk_hasil', array_filter(['angkatan' => $dt->angkatan, 'kode_mk' => $dt->kode_mk, 'kelas' => $dt->kelas ?? null])) }}" 
+                            <a href="{{ route('penilaian.evaluasi_cpmk_hasil', array_filter(['angkatan' => $dt->angkatan, 'kode_mk' => $dt->kode_mk, 'tahun_akademik' => $dt->tahun_akademik, 'semester' => (string) $dt->semester, 'kelas' => $dt->kelas ?? null])) }}" 
                                class="inline-flex items-center px-3 py-2 bg-indigo-50 border border-indigo-200 text-indigo-700 rounded-md font-semibold text-xs uppercase tracking-widest hover:bg-indigo-100 shadow-sm transition" title="Isi Portofolio">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
@@ -446,12 +446,13 @@
             window.location.href = url.toString();
         }
 
-        function openHistoryModal(kodeMk, angkatan) {
+        function openHistoryModal(kodeMk, angkatan, period = {}) {
             const container = document.getElementById('history-timeline-container');
             container.innerHTML = '<div class="text-center py-6 text-gray-500 text-sm">Memuat riwayat verifikasi...</div>';
             document.getElementById('historyModal').classList.remove('hidden');
 
-            fetch(`/portofolio/history/${kodeMk}/${angkatan}`)
+            const query = new URLSearchParams(Object.fromEntries(Object.entries(period).filter(([, v]) => v)));
+            fetch(`/portofolio/history/${kodeMk}/${angkatan}?${query.toString()}`)
                 .then(res => res.json())
                 .then(data => {
                     if (!data.success || !data.histories || data.histories.length === 0) {

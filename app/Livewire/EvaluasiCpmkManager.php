@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -25,11 +26,24 @@ class EvaluasiCpmkManager extends Component
     public $kode_mk;
 
     #[Url]
+    #[Locked]
     public $kelas;
+
+    #[Url]
+    #[Locked]
+    public $tahun_akademik;
+
+    #[Url]
+    #[Locked]
+    public $semester;
+
+    #[Locked]
+    public bool $hasInvalidPeriodParam = false;
 
     // Data Utama
     public $list_cpmk;
 
+    #[Locked]
     public $metadata = [];
 
     public $prodi_login;
@@ -83,7 +97,7 @@ class EvaluasiCpmkManager extends Component
     // Dummy fill flag
     public bool $useDummyData = false;
 
-    public function mount($angkatan = null, $kode_mk = null, $kelas = null)
+    public function mount($angkatan = null, $kode_mk = null, $kelas = null, $tahun_akademik = null, $semester = null): void
     {
         if ($angkatan) {
             $this->angkatan = $angkatan;
@@ -95,12 +109,45 @@ class EvaluasiCpmkManager extends Component
             $this->kelas = $kelas;
         }
 
+        $rawTahun = $tahun_akademik ?? $this->tahun_akademik ?? request()->query('tahun_akademik');
+        $rawSemester = $semester ?? $this->semester ?? request()->query('semester');
+
+        $this->hasInvalidPeriodParam = false;
+        $this->tahun_akademik = $this->normalizePeriodParam($rawTahun);
+        $this->semester = $this->normalizePeriodParam($rawSemester);
+
         $this->list_cpmk = collect();
         $this->prodi_login = Auth::user()->profil->prodi ?? null;
 
         if ($this->kode_mk && $this->angkatan) {
             $this->loadData();
         }
+    }
+
+    protected function normalizePeriodParam(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_string($value)) {
+            $this->hasInvalidPeriodParam = true;
+
+            return null;
+        }
+
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (mb_strlen($trimmed) > 20) {
+            $this->hasInvalidPeriodParam = true;
+
+            return null;
+        }
+
+        return $trimmed;
     }
 
     public function cari()
@@ -171,18 +218,29 @@ class EvaluasiCpmkManager extends Component
             return;
         }
 
-        $info = DB::table('penilaian_komponens')
-            ->where('kode_mk', $this->kode_mk)
-            ->whereExists(function ($query) {
-                $query->select(DB::raw(1))
-                    ->from('mahasiswas')
-                    ->whereColumn('mahasiswas.nim', 'penilaian_komponens.nim')
-                    ->where('mahasiswas.angkatan', $this->angkatan);
-            })
-            ->first();
+        if (! $this->hasInvalidPeriodParam) {
+            $this->tahun_akademik = $this->normalizePeriodParam($this->tahun_akademik);
+            $this->semester = $this->normalizePeriodParam($this->semester);
+        }
+
+        $info = $this->hasInvalidPeriodParam
+            ? null
+            : DB::table('penilaian_komponens')
+                ->where('kode_mk', $this->kode_mk)
+                ->whereExists(function ($query) {
+                    $query->select(DB::raw(1))
+                        ->from('mahasiswas')
+                        ->whereColumn('mahasiswas.nim', 'penilaian_komponens.nim')
+                        ->where('mahasiswas.angkatan', $this->angkatan);
+                })
+                ->when($this->tahun_akademik !== null, fn ($q) => $q->where('tahun_akademik', $this->tahun_akademik))
+                ->when($this->semester !== null, fn ($q) => $q->where('smt', $this->semester))
+                ->orderByDesc('tahun_akademik')
+                ->orderByDesc('id')
+                ->first();
 
         $this->metadata = [
-            'semester' => $info->semester ?? $info->smt ?? '-',
+            'semester' => $info->smt ?? $info->semester ?? '-',
             'tahun_akademik' => $info->tahun_akademik ?? $info->thn_akademik ?? '-',
             'mata_kuliah' => $mk_check->nama_mk,
             'dosen_koordinator' => $info->dosen1 ?? '-',
@@ -192,10 +250,10 @@ class EvaluasiCpmkManager extends Component
 
         $this->loadListCpmk();
 
-        $portofolio = Portofolio::with('details')
-            ->where('kode_mk', $this->kode_mk)
-            ->where('angkatan', $this->angkatan)
-            ->first();
+        $scope = $this->resolvePortofolioScope();
+        $portofolio = $scope
+            ? Portofolio::with('details')->where($scope)->first()
+            : null;
 
         $portofolioDetailMap = [];
         if ($portofolio) {
@@ -446,7 +504,7 @@ class EvaluasiCpmkManager extends Component
         }
     }
 
-    public function savePortofolio()
+    public function savePortofolio(): bool
     {
         // 0. Auto-fix URL scheme jika pengguna tidak mengetikkan http:// atau https://
         $urlFields = [
@@ -516,12 +574,8 @@ class EvaluasiCpmkManager extends Component
         try {
             // 3. Simpan Portofolio Utama
             $portofolio = Portofolio::updateOrCreate(
+                $this->portofolioScope(),
                 [
-                    'kode_mk' => $this->kode_mk,
-                    'angkatan' => $this->angkatan,
-                ],
-                [
-                    'kelas' => $this->kelas,
                     'prodi' => $this->prodi_login,
                     'link_rps' => $this->link_rps,
                     'lik_jurnal_pengajaran' => $this->lik_jurnal_pengajaran,
@@ -559,20 +613,67 @@ class EvaluasiCpmkManager extends Component
 
             session()->flash('message', 'Portofolio Berhasil Disimpan.');
 
+            return true;
+
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
             session()->flash('error', 'Gagal menyimpan portofolio: '.$e->getMessage());
+
+            return false;
         }
+    }
+
+    /**
+     * Kunci unik portofolio (sama dengan portofolios_scope_unique); null bila periode akademik tidak valid.
+     *
+     * @return array{kode_mk: mixed, angkatan: mixed, tahun_akademik: string, semester: string, kelas: string}|null
+     */
+    protected function resolvePortofolioScope(): ?array
+    {
+        $tahun = trim((string) ($this->metadata['tahun_akademik'] ?? ''));
+        $semester = trim((string) ($this->metadata['semester'] ?? ''));
+
+        if ($tahun === '' || $tahun === '-' || $semester === '' || $semester === '-') {
+            return null;
+        }
+
+        return [
+            'kode_mk' => $this->kode_mk,
+            'angkatan' => $this->angkatan,
+            'tahun_akademik' => $tahun,
+            'semester' => $semester,
+            'kelas' => $this->kelas ?: 'REG',
+        ];
+    }
+
+    /**
+     * @return array{kode_mk: mixed, angkatan: mixed, tahun_akademik: string, semester: string, kelas: string}
+     *
+     * @throws ValidationException
+     */
+    protected function portofolioScope(): array
+    {
+        $scope = $this->resolvePortofolioScope();
+
+        if ($scope === null) {
+            throw ValidationException::withMessages([
+                'metadata' => 'Tahun akademik dan semester belum tersedia untuk mata kuliah ini. Portofolio tidak dapat disimpan sebelum data penilaian periode tersebut ada.',
+            ]);
+        }
+
+        return $scope;
     }
 
     public function submitPortofolioRevision(): void
     {
-        $this->savePortofolio();
+        $scope = $this->portofolioScope();
 
-        $portofolio = Portofolio::where('kode_mk', $this->kode_mk)
-            ->where('angkatan', $this->angkatan)
-            ->first();
+        if (! $this->savePortofolio()) {
+            return;
+        }
+
+        $portofolio = Portofolio::where($scope)->first();
 
         if ($portofolio) {
             $portofolio->markAsRevised(Auth::user()->name ?? Auth::user()->profil?->nama);
