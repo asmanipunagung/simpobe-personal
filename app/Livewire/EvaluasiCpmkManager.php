@@ -27,6 +27,14 @@ class EvaluasiCpmkManager extends Component
     #[Url]
     public $kelas;
 
+    #[Url]
+    public $tahun_akademik;
+
+    #[Url]
+    public $semester;
+
+    public bool $hasInvalidPeriodParam = false;
+
     // Data Utama
     public $list_cpmk;
 
@@ -83,7 +91,7 @@ class EvaluasiCpmkManager extends Component
     // Dummy fill flag
     public bool $useDummyData = false;
 
-    public function mount($angkatan = null, $kode_mk = null, $kelas = null)
+    public function mount($angkatan = null, $kode_mk = null, $kelas = null, $tahun_akademik = null, $semester = null): void
     {
         if ($angkatan) {
             $this->angkatan = $angkatan;
@@ -95,12 +103,45 @@ class EvaluasiCpmkManager extends Component
             $this->kelas = $kelas;
         }
 
+        $rawTahun = $tahun_akademik ?? $this->tahun_akademik ?? request()->query('tahun_akademik');
+        $rawSemester = $semester ?? $this->semester ?? request()->query('semester');
+
+        $this->hasInvalidPeriodParam = false;
+        $this->tahun_akademik = $this->normalizePeriodParam($rawTahun);
+        $this->semester = $this->normalizePeriodParam($rawSemester);
+
         $this->list_cpmk = collect();
         $this->prodi_login = Auth::user()->profil->prodi ?? null;
 
         if ($this->kode_mk && $this->angkatan) {
             $this->loadData();
         }
+    }
+
+    protected function normalizePeriodParam(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_string($value)) {
+            $this->hasInvalidPeriodParam = true;
+
+            return null;
+        }
+
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (mb_strlen($trimmed) > 20) {
+            $this->hasInvalidPeriodParam = true;
+
+            return null;
+        }
+
+        return $trimmed;
     }
 
     public function cari()
@@ -171,15 +212,21 @@ class EvaluasiCpmkManager extends Component
             return;
         }
 
-        $info = DB::table('penilaian_komponens')
-            ->where('kode_mk', $this->kode_mk)
-            ->whereExists(function ($query) {
-                $query->select(DB::raw(1))
-                    ->from('mahasiswas')
-                    ->whereColumn('mahasiswas.nim', 'penilaian_komponens.nim')
-                    ->where('mahasiswas.angkatan', $this->angkatan);
-            })
-            ->first();
+        $info = $this->hasInvalidPeriodParam
+            ? null
+            : DB::table('penilaian_komponens')
+                ->where('kode_mk', $this->kode_mk)
+                ->whereExists(function ($query) {
+                    $query->select(DB::raw(1))
+                        ->from('mahasiswas')
+                        ->whereColumn('mahasiswas.nim', 'penilaian_komponens.nim')
+                        ->where('mahasiswas.angkatan', $this->angkatan);
+                })
+                ->when($this->tahun_akademik !== null, fn ($q) => $q->where('tahun_akademik', $this->tahun_akademik))
+                ->when($this->semester !== null, fn ($q) => $q->where('smt', $this->semester))
+                ->orderByDesc('tahun_akademik')
+                ->orderByDesc('id')
+                ->first();
 
         $this->metadata = [
             'semester' => $info->semester ?? $info->smt ?? '-',

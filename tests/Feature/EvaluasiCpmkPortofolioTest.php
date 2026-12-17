@@ -762,4 +762,129 @@ class EvaluasiCpmkPortofolioTest extends TestCase
 
         $this->assertSame(0, Portofolio::count());
     }
+
+    public function test_mount_uses_tahun_akademik_and_semester_query_params_without_fallback(): void
+    {
+        $user = User::factory()->create(['role' => 'dosen']);
+        $user->profil()->create([
+            'prodi' => 'S1 Sistem Informasi',
+            'nik' => '777002',
+            'nidn' => '777002',
+            'fakultas' => 'FST',
+        ]);
+
+        MataKuliah::create([
+            'kode_mk' => 'SIX202',
+            'nama_mk' => 'Basis Data',
+            'prodi' => 'S1 Sistem Informasi',
+            'sks' => 3,
+            'smt' => 2,
+        ]);
+
+        Mahasiswa::create([
+            'nim' => '2457201999',
+            'nama' => 'Rina',
+            'angkatan' => '2024',
+            'prodi' => 'S1 Sistem Informasi',
+            'kelas' => 'REG',
+        ]);
+
+        if (! Schema::hasColumn('penilaian_komponens', 'dosen1')) {
+            Schema::table('penilaian_komponens', function (Blueprint $table) {
+                $table->string('dosen1')->nullable();
+                $table->string('dosen2')->nullable();
+            });
+        }
+
+        DB::table('penilaian_komponens')->insert([
+            [
+                'nim' => '2457201999',
+                'kode_mk' => 'SIX202',
+                'tahun_akademik' => '2024/2025',
+                'smt' => 'Ganjil',
+                'dosen1' => 'Dr. Periode Lama',
+                'prodi' => 'S1 Sistem Informasi',
+            ],
+            [
+                'nim' => '2457201999',
+                'kode_mk' => 'SIX202',
+                'tahun_akademik' => '2025/2026',
+                'smt' => 'Genap',
+                'dosen1' => 'Dr. Periode Baru',
+                'prodi' => 'S1 Sistem Informasi',
+            ],
+        ]);
+
+        Portofolio::create([
+            'kode_mk' => 'SIX202',
+            'angkatan' => '2024',
+            'tahun_akademik' => '2024/2025',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'prodi' => 'S1 Sistem Informasi',
+            'link_rps' => 'https://example.com/rps-lama',
+        ]);
+
+        Portofolio::create([
+            'kode_mk' => 'SIX202',
+            'angkatan' => '2024',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Genap',
+            'kelas' => 'REG',
+            'prodi' => 'S1 Sistem Informasi',
+            'link_rps' => 'https://example.com/rps-baru',
+        ]);
+
+        $this->actingAs($user);
+
+        // Query string periode lama memuat metadata & portofolio periode lama
+        Livewire::withQueryParams([
+            'angkatan' => '2024',
+            'kode_mk' => 'SIX202',
+            'tahun_akademik' => '2024/2025',
+            'semester' => 'Ganjil',
+        ])->test(EvaluasiCpmkManager::class)
+            ->assertSet('metadata.tahun_akademik', '2024/2025')
+            ->assertSet('metadata.semester', 'Ganjil')
+            ->assertSet('metadata.dosen_koordinator', 'Dr. Periode Lama')
+            ->assertSet('hasPortofolio', true)
+            ->assertSet('link_rps', 'https://example.com/rps-lama');
+
+        // Query string periode baru memuat metadata & portofolio periode baru
+        Livewire::withQueryParams([
+            'angkatan' => '2024',
+            'kode_mk' => 'SIX202',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Genap',
+        ])->test(EvaluasiCpmkManager::class)
+            ->assertSet('metadata.tahun_akademik', '2025/2026')
+            ->assertSet('metadata.semester', 'Genap')
+            ->assertSet('metadata.dosen_koordinator', 'Dr. Periode Baru')
+            ->assertSet('hasPortofolio', true)
+            ->assertSet('link_rps', 'https://example.com/rps-baru');
+
+        // Query string periode yang tidak ada datanya tidak boleh fallback ke periode lain
+        Livewire::withQueryParams([
+            'angkatan' => '2024',
+            'kode_mk' => 'SIX202',
+            'tahun_akademik' => '2023/2024',
+            'semester' => 'Ganjil',
+        ])->test(EvaluasiCpmkManager::class)
+            ->assertSet('metadata.tahun_akademik', '-')
+            ->assertSet('metadata.semester', '-')
+            ->assertSet('metadata.dosen_koordinator', '-')
+            ->assertSet('hasPortofolio', false)
+            ->assertSet('link_rps', null);
+
+        // Parameter non-string tidak boleh fallback ke periode lain
+        Livewire::withQueryParams([
+            'angkatan' => '2024',
+            'kode_mk' => 'SIX202',
+            'tahun_akademik' => ['2024/2025'],
+            'semester' => 'Ganjil',
+        ])->test(EvaluasiCpmkManager::class)
+            ->assertSet('metadata.tahun_akademik', '-')
+            ->assertSet('metadata.semester', '-')
+            ->assertSet('hasPortofolio', false);
+    }
 }
