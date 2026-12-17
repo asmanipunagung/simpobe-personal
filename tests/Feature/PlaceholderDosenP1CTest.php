@@ -149,4 +149,31 @@ class PlaceholderDosenP1CTest extends TestCase
         $this->post('/login', ['email' => $u->email, 'password' => 'password'])->assertSessionHasErrors();
         $this->assertGuest();
     }
+
+    public function test_legacy_dosen_local_not_legitimate_even_if_flag_false(): void
+    {
+        $u = $this->legacy('dosen_budi_a1b2c3@dosen.local');
+        $u->forceFill(['name' => 'Budi Lama'])->save();
+        $this->assertFalse($u->is_placeholder);
+
+        $this->assertFalse($this->resolver()->legitimateDosen()->whereKey($u->id)->exists());
+        $this->assertNotSame($u->id, $this->resolver()->resolve('Budi Lama')->id);
+
+        $owner = $this->user('Pemilik', 'dosen');
+        MkPengampu::create(['user_id' => $owner->id, 'kode_mk' => 'MK1', 'tahun_akademik' => '2026/2027', 'semester' => 'Ganjil', 'kelas' => 'REG']);
+        $this->resolver()->grantOfferings('MK1', '2026/2027', [$u->id]);
+        $this->assertFalse(MkPengampu::where('user_id', $u->id)->exists());
+    }
+
+    public function test_data_migration_flags_dosen_local_accounts_only(): void
+    {
+        $old = $this->legacy('dosen_x_000000@dosen.local');
+        $normal = $this->user('Normal', 'dosen', 0, ['email' => 'normal@example.com']);
+
+        $migration = require database_path('migrations/2026_12_17_000003_flag_legacy_dosen_local_as_placeholder.php');
+        $migration->up();
+
+        $this->assertTrue($old->fresh()->is_placeholder);
+        $this->assertFalse($normal->fresh()->is_placeholder);
+    }
 }

@@ -39,7 +39,8 @@ class PengampuResolver
             ->where(function (Builder $q): void {
                 $q->whereNull('level')->orWhere('level', '!=', 1);
             })
-            ->where('is_placeholder', false);
+            ->where('is_placeholder', false)
+            ->where('email', 'not like', '%@dosen.local');
     }
 
     private function matchByIdentifier(string $name): ?User
