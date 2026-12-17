@@ -1,0 +1,32 @@
+# Contoh konfigurasi Caddy reverse proxy TLS untuk SimpOBE produksi.
+# Ganti domain sesuai DNS VPS. TLS dikelola otomatis oleh Caddy (atau arahkan
+# directive `tls /path/cert.pem /path/key.pem` ke sertifikat yang dikelola Pak Andy).
+#
+# Wajib selaraskan di .env aplikasi:
+#   APP_URL=https://simpobe.example.ac.id
+#   TRUSTED_PROXIES=127.0.0.1
+#   SESSION_SECURE_COOKIE=true
+# (Jika Caddy berjalan di container/host lain, ganti TRUSTED_PROXIES ke IP/CIDR proxy.)
+
+simpobe.example.ac.id {
+    encode zstd gzip
+
+    request_body {
+        max_size 32MB
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        -Server
+    }
+
+    # Caddy otomatis meneruskan Host serta menyetel X-Forwarded-For, X-Forwarded-Proto,
+    # dan X-Forwarded-Host yang bersih ke backend.
+    reverse_proxy 127.0.0.1:8080 {
+        header_up X-Forwarded-Port {server_port}
+    }
+}

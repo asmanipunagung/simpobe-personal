@@ -26,6 +26,8 @@ fi
 
 DB_DATABASE="${DB_DATABASE:-simpobe_personal}"
 DB_USERNAME="${DB_USERNAME:-simpobe_user}"
+DB_CONTAINER="${SIMPOBE_DB_CONTAINER:-simpobe-personal-db}"
+CONTAINER_ENGINE="${SIMPOBE_CONTAINER_ENGINE:-podman}"
 if [ -z "${DB_PASSWORD:-}" ]; then
     echo "Error: DB_PASSWORD kosong di .env" >&2
     exit 1
@@ -36,7 +38,7 @@ OUT_FILE="${BACKUP_DIR}/simpobe_personal_${STAMP}.sql.gz"
 
 # Password dikirim lewat environment (bukan argumen) agar tidak tampil di daftar proses.
 export MYSQL_PWD="${DB_PASSWORD}"
-if ! podman exec -e MYSQL_PWD simpobe-personal-db mariadb-dump \
+if ! "${CONTAINER_ENGINE}" exec -e MYSQL_PWD "${DB_CONTAINER}" mariadb-dump \
     -u"${DB_USERNAME}" \
     --single-transaction --routines --triggers "${DB_DATABASE}" | gzip -9 > "${OUT_FILE}"; then
     rm -f "${OUT_FILE}"
