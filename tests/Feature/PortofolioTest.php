@@ -454,6 +454,7 @@ class PortofolioTest extends TestCase
         $portofolio = \App\Models\Portofolio::create([
             'kode_mk' => 'IF303',
             'angkatan' => '2024',
+            'kelas' => 'REG',
             'prodi' => 'Informatika',
             'status_kaprodi' => 'Ditolak',
             'catatan_kaprodi' => 'Refleksi CPMK perlu dilengkapi.',

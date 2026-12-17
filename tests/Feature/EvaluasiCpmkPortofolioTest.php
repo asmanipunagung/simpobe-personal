@@ -500,6 +500,7 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         Portofolio::create([
             'kode_mk' => 'IK2105',
             'angkatan' => '2024',
+            'kelas' => 'REG',
             'prodi' => 'profesi apoteker',
             'link_rps' => 'https://old-link.com/rps',
             'lik_jurnal_pengajaran' => 'https://old-link.com/jurnal',
@@ -608,5 +609,111 @@ class EvaluasiCpmkPortofolioTest extends TestCase
         $this->assertNull($portofolio->link_analisis_soal);
         $this->assertNull($portofolio->link_nilai_panjang);
         $this->assertSame('5A', $portofolio->kelas);
+    }
+
+    private function savePortofolioFor(string $kelas, string $tahun, string $semester): void
+    {
+        Livewire::test(EvaluasiCpmkManager::class, [
+            'angkatan' => '2024',
+            'kode_mk' => 'SIPT4G17',
+            'kelas' => $kelas,
+        ])
+            ->set('metadata.tahun_akademik', $tahun)
+            ->set('metadata.semester', $semester)
+            ->set('confirmingPortofolio', true)
+            ->set('link_rps', '')
+            ->set('lik_jurnal_pengajaran', '')
+            ->set('link_presensi_kehadiran_mahasiswa', '')
+            ->set('link_bahan_ajar', '')
+            ->set('link_analisis_soal', '')
+            ->set('link_sampel_pekerjaan_mahasiswa', '')
+            ->set('link_nilai_panjang', '')
+            ->set('cpmk_inputs.CPMK1-SIPT4G17.refleksi', "Refleksi {$kelas} {$tahun} {$semester} sudah baik.")
+            ->set('cpmk_inputs.CPMK1-SIPT4G17.perbaikan', "Perbaikan {$kelas} {$tahun} {$semester} dilanjutkan.")
+            ->call('savePortofolio')
+            ->assertHasNoErrors();
+    }
+
+    public function test_portofolio_for_different_kelas_semester_and_tahun_are_stored_as_separate_rows(): void
+    {
+
+        $user = User::factory()->create(['role' => 'dosen']);
+        $user->profil()->create([
+            'prodi' => 'S1 Sistem Informasi',
+            'fakultas' => 'Fakultas Ilmu Komputer',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '1146760661130213',
+            'nik' => '1146760661130213',
+        ]);
+
+        $kurikulum = Kurikulum::create([
+            'nama_kurikulum' => 'Kurikulum OBE SI UNDA',
+            'tahun' => '2026',
+            'is_active' => true,
+        ]);
+
+        MataKuliah::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'SIPT4G17',
+            'nama_mk' => 'Perencanaan Strategis dan Rekayasa Sistem',
+            'sks' => 3,
+            'smt' => 5,
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        Cpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_cpmk' => 'CPMK1-SIPT4G17',
+            'deskripsi_cpmk' => 'Mampu menganalisis keselarasan bisnis-TI',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        SubCpmk::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_sub_cpmk' => 'Sub-CPMK1-CPMK1-SIPT4G17',
+            'uraian_sub_cpmk' => 'Uraian',
+            'materi_pembelajaran' => 'Materi',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        RelasiCapaian::create([
+            'kurikulum_id' => $kurikulum->id,
+            'kode_mk' => 'SIPT4G17',
+            'kode_cpl' => 'CPL07',
+            'kode_cpmk' => 'CPMK1-SIPT4G17',
+            'kode_sub_cpmk' => 'Sub-CPMK1-CPMK1-SIPT4G17',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        Mahasiswa::create([
+            'nim' => '2457201002354',
+            'nama' => 'Nasywa',
+            'angkatan' => '2024',
+            'prodi' => 'S1 Sistem Informasi',
+            'kelas' => '5A',
+        ]);
+
+        $this->actingAs($user);
+
+        $this->savePortofolioFor('5A', '2025/2026', 'Ganjil');
+        $this->savePortofolioFor('5B', '2025/2026', 'Ganjil');
+        $this->savePortofolioFor('5A', '2025/2026', 'Genap');
+        $this->savePortofolioFor('5A', '2026/2027', 'Ganjil');
+
+        $this->assertSame(4, Portofolio::where('kode_mk', 'SIPT4G17')->count());
+
+        $this->savePortofolioFor('5A', '2025/2026', 'Ganjil');
+        $this->assertSame(4, Portofolio::where('kode_mk', 'SIPT4G17')->count());
+
+        $rows = Portofolio::where('kode_mk', 'SIPT4G17')
+            ->get(['kelas', 'tahun_akademik', 'semester'])
+            ->map(fn ($p) => "{$p->kelas}|{$p->tahun_akademik}|{$p->semester}")
+            ->sort()->values()->all();
+        $this->assertSame([
+            '5A|2025/2026|Ganjil',
+            '5A|2025/2026|Genap',
+            '5A|2026/2027|Ganjil',
+            '5B|2025/2026|Ganjil',
+        ], $rows);
     }
 }

@@ -193,8 +193,7 @@ class EvaluasiCpmkManager extends Component
         $this->loadListCpmk();
 
         $portofolio = Portofolio::with('details')
-            ->where('kode_mk', $this->kode_mk)
-            ->where('angkatan', $this->angkatan)
+            ->where($this->portofolioScope())
             ->first();
 
         $portofolioDetailMap = [];
@@ -516,12 +515,8 @@ class EvaluasiCpmkManager extends Component
         try {
             // 3. Simpan Portofolio Utama
             $portofolio = Portofolio::updateOrCreate(
+                $this->portofolioScope(),
                 [
-                    'kode_mk' => $this->kode_mk,
-                    'angkatan' => $this->angkatan,
-                ],
-                [
-                    'kelas' => $this->kelas,
                     'prodi' => $this->prodi_login,
                     'link_rps' => $this->link_rps,
                     'lik_jurnal_pengajaran' => $this->lik_jurnal_pengajaran,
@@ -566,13 +561,30 @@ class EvaluasiCpmkManager extends Component
         }
     }
 
+    /**
+     * Kunci unik portofolio (sama dengan portofolios_scope_unique).
+     *
+     * @return array{kode_mk: mixed, angkatan: mixed, tahun_akademik: string, semester: string, kelas: string}
+     */
+    protected function portofolioScope(): array
+    {
+        $tahun = $this->metadata['tahun_akademik'] ?? null;
+        $semester = $this->metadata['semester'] ?? null;
+
+        return [
+            'kode_mk' => $this->kode_mk,
+            'angkatan' => $this->angkatan,
+            'tahun_akademik' => ($tahun && $tahun !== '-') ? (string) $tahun : '2026/2027',
+            'semester' => ($semester && $semester !== '-') ? (string) $semester : 'Ganjil',
+            'kelas' => $this->kelas ?: 'REG',
+        ];
+    }
+
     public function submitPortofolioRevision(): void
     {
         $this->savePortofolio();
 
-        $portofolio = Portofolio::where('kode_mk', $this->kode_mk)
-            ->where('angkatan', $this->angkatan)
-            ->first();
+        $portofolio = Portofolio::where($this->portofolioScope())->first();
 
         if ($portofolio) {
             $portofolio->markAsRevised(Auth::user()->name ?? Auth::user()->profil?->nama);

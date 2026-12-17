@@ -157,7 +157,9 @@ class PortofolioController extends Controller
         $data_portofolio = $data_portofolio->through(function ($item) use ($isApoteker) {
             $itemKelas = $isApoteker ? ($item->kelas ?? null) : null;
 
-            $portofolioQuery = Portofolio::where('kode_mk', $item->kode_mk);
+            $portofolioQuery = Portofolio::where('kode_mk', $item->kode_mk)
+                ->where('tahun_akademik', $item->tahun_akademik)
+                ->where('semester', (string) $item->semester);
             if ($isApoteker && $itemKelas) {
                 $portofolioQuery->where(function ($q) use ($itemKelas) {
                     $q->where('kelas', $itemKelas)->orWhereNull('kelas');

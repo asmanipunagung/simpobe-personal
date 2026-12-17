@@ -62,24 +62,37 @@ class PortofolioManager extends Component
 
         $data_portofolio = $query->paginate(15);
 
-        // Map each paginated item to add portfolio info
-        $data_portofolio->getCollection()->transform(function ($item) {
-            $portofolio = Portofolio::where('kode_mk', $item->kode_mk)->first();
+        $data_portofolio->setCollection(
+            $data_portofolio->getCollection()->flatMap(function ($item) {
+                $portofolios = Portofolio::where('kode_mk', $item->kode_mk)
+                    ->where('tahun_akademik', $item->tahun_akademik)
+                    ->where('semester', $item->semester)
+                    ->orderBy('angkatan')
+                    ->orderBy('kelas')
+                    ->get();
 
-            if ($portofolio) {
-                $item->hasPortofolio = true;
-                $item->angkatan = $portofolio->angkatan;
-                $item->is_penelitian = ! empty($portofolio->integrasi_penelitian);
-                $item->is_pengabmas = ! empty($portofolio->integrasi_pengabmas);
-            } else {
-                $item->hasPortofolio = false;
-                $item->angkatan = null;
-                $item->is_penelitian = false;
-                $item->is_pengabmas = false;
-            }
+                if ($portofolios->isEmpty()) {
+                    $item->hasPortofolio = false;
+                    $item->angkatan = null;
+                    $item->kelas = null;
+                    $item->is_penelitian = false;
+                    $item->is_pengabmas = false;
 
-            return $item;
-        });
+                    return [$item];
+                }
+
+                return $portofolios->map(function (Portofolio $portofolio) use ($item) {
+                    $row = clone $item;
+                    $row->hasPortofolio = true;
+                    $row->angkatan = $portofolio->angkatan;
+                    $row->kelas = $portofolio->kelas;
+                    $row->is_penelitian = ! empty($portofolio->integrasi_penelitian);
+                    $row->is_pengabmas = ! empty($portofolio->integrasi_pengabmas);
+
+                    return $row;
+                });
+            })->values()
+        );
 
         return view('livewire.portofolio-manager', [
             'data_portofolio' => $data_portofolio,
