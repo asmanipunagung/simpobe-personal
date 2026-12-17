@@ -4,8 +4,6 @@ namespace App\Livewire;
 
 use App\Models\BahanKajian;
 use App\Models\BkMk;
-use App\Models\DosenProfil;
-use App\Models\Fakultas;
 use App\Models\Kurikulum;
 use App\Models\MataKuliah;
 use App\Models\MetodePenilaian;
@@ -17,6 +15,7 @@ use App\Models\RpsTugas;
 use App\Models\RpsUjian;
 use App\Models\SubCpmk;
 use App\Models\User;
+use App\Services\PengampuResolver;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -2277,32 +2276,17 @@ class RpsManager extends Component
                         $userIdsToSync[] = (int) $pId;
                     } elseif (is_string($pId) && trim($pId) !== '') {
                         $name = trim($pId);
-                        $user = User::where('name', $name)->first();
-                        if (! $user) {
-                            $slug = Str::slug($name);
-                            $hash = substr(md5($name), 0, 6);
-                            $user = new User([
-                                'name' => $name,
-                                'email' => "dosen_{$slug}_{$hash}@dosen.local",
-                                'password' => bcrypt('password'),
-                            ]);
-                            $user->forceFill([
-                                'role' => 'dosen',
-                                'level' => 0,
-                            ])->save();
-                            DosenProfil::create([
-                                'user_id' => $user->id,
-                                'nik' => 'DOSEN_'.$user->id.'_'.rand(100, 999),
-                                'prodi' => Prodi::currentName(),
-                                'fakultas' => Fakultas::currentName(),
-                            ]);
-                        }
+                        $user = app(PengampuResolver::class)->resolve($name);
                         $userIdsToSync[] = $user->id;
                         $mapManualToUserId[$name] = $user->id;
                     }
                 }
                 $userIdsToSync = array_values(array_unique($userIdsToSync));
                 $rps->pengampu()->sync($userIdsToSync);
+                $actor = Auth::user();
+                if ($actor && ($actor->isAdmin() || $actor->isKaprodiOrSetara())) {
+                    app(PengampuResolver::class)->grantOfferings((string) $rps->kode_mk, $rps->tahun_ajaran, $userIdsToSync);
+                }
                 $this->pengampu_ids = $userIdsToSync;
 
                 foreach ($this->weeklyPlans as $plan) {
