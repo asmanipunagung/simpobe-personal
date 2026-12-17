@@ -89,4 +89,15 @@ class LivewireTamperingP1BTest extends TestCase
             $this->assertTrue($thrown, "$class::\$$prop harus #[Locked]");
         }
     }
+    public function test_prodi_property_of_curriculum_managers_is_locked(): void
+    {
+        $kaprodi = $this->makeUser('kaprodi');
+        $names = ['BahanKajian', 'BkMk', 'CplBk', 'CplBkMk', 'Cpl', 'CplMk', 'CplPl', 'Cpmk', 'MataKuliah', 'MetodePenilaian', 'ProfilLulusan', 'RelasiCapaian', 'SubCpmk'];
+
+        foreach ($names as $name) {
+            $class = "\\App\\Livewire\\{$name}Manager";
+            $locked = ! empty((new \ReflectionProperty($class, 'prodi'))->getAttributes(\Livewire\Attributes\Locked::class));
+            $this->assertTrue($locked, "$class::\$prodi harus #[Locked]");
+        }
+    }
 }

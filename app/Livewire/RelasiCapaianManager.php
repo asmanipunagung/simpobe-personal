@@ -10,6 +10,7 @@ use App\Models\RelasiCapaian;
 use App\Models\SubCpmk;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use OpenSpout\Reader\XLSX\Reader;
@@ -37,6 +38,7 @@ class RelasiCapaianManager extends Component
 
     public $searchMK = '';
 
+    #[Locked]
     public $prodi;
 
     // Preview & Inline Properties

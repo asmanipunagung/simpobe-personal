@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Livewire\Concerns\WithKurikulumFilter;
 use App\Models\ProfilLulusan;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ProfilLulusanManager extends Component
@@ -25,6 +26,7 @@ class ProfilLulusanManager extends Component
 
     public $confirmingItemAddEdit = false;
 
+    #[Locked]
     public $prodi;
 
     protected $rules = [

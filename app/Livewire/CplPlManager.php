@@ -8,6 +8,7 @@ use App\Models\CplPl;
 use App\Models\ProfilLulusan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use OpenSpout\Reader\XLSX\Reader;
@@ -35,6 +36,7 @@ class CplPlManager extends Component
 
     public $search = '';
 
+    #[Locked]
     public $prodi;
 
     protected $rules = [
