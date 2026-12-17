@@ -21,6 +21,7 @@ class SiUndaPersonalSeederTest extends TestCase
     public function test_seeder_populates_si_unda_identity_and_single_lecturer_account_idempotently(): void
     {
         config([
+            'simpobe.personal_mode' => true,
             'simpobe.owner.password' => 'password123',
             'simpobe.owner.nuptk' => '0000000000000000',
         ]);
