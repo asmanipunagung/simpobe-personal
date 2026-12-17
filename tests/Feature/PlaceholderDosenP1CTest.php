@@ -6,6 +6,7 @@ use App\Models\DosenProfil;
 use App\Models\User;
 use App\Services\PengampuResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -147,5 +148,28 @@ class PlaceholderDosenP1CTest extends TestCase
 
         $this->assertTrue($old->fresh()->is_placeholder);
         $this->assertFalse($normal->fresh()->is_placeholder);
+    }
+
+    public function test_neutralize_skips_strong_password_accounts_with_warning_and_kills_sessions(): void
+    {
+        $weak = $this->legacy('dosen_a_111111@dosen.local');
+        $strong = $this->user('Kuat', 'dosen', 0, ['email' => 'kuat@dosen.local', 'password' => 'S3cret-panjang-xyz']);
+        $strongHash = $strong->password;
+        $other = $this->user('Normal', 'dosen', 0, ['email' => 'normal@example.com']);
+
+        foreach ([$weak, $strong, $other] as $i => $u) {
+            DB::table('sessions')->insert(['id' => 's'.$i, 'user_id' => $u->id, 'ip_address' => null, 'user_agent' => null, 'payload' => '', 'last_activity' => time()]);
+        }
+
+        $this->artisan('obe:audit-placeholder-dosen', ['--neutralize' => true])
+            ->expectsOutputToContain('DILEWATI')
+            ->assertSuccessful();
+
+        $this->assertTrue($weak->fresh()->is_placeholder);
+        $this->assertFalse($strong->fresh()->is_placeholder);
+        $this->assertSame($strongHash, $strong->fresh()->password);
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $weak->id)->count());
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $strong->id)->count());
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $other->id)->count());
     }
 }

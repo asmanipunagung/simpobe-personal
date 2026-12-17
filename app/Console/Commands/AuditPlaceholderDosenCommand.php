@@ -5,13 +5,14 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Services\PengampuResolver;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuditPlaceholderDosenCommand extends Command
 {
     protected $signature = 'obe:audit-placeholder-dosen
         {--dry-run : Hanya melapor (perilaku default)}
-        {--neutralize : Ganti password jadi acak & tandai placeholder}';
+        {--neutralize : Netralkan akun berpassword lemah/placeholder (password acak, hapus sesi); lainnya hanya dilaporkan}';
 
     protected $description = 'Daftar akun dosen otomatis lama (dosen_*@dosen.local / password "password"); opsional netralisasi.';
 
@@ -48,10 +49,24 @@ class AuditPlaceholderDosenCommand extends Command
             return self::SUCCESS;
         }
 
+        $neutralized = 0;
+        $skipped = [];
         foreach ($candidates as $user) {
+            $weak = Hash::check('password', (string) $user->password);
+            if (! $weak && ! $user->isPlaceholder()) {
+                $skipped[] = $user->email;
+
+                continue;
+            }
             $resolver->neutralize($user);
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+            $neutralized++;
         }
-        $this->info(count($rows).' akun dinetralkan (password acak, ditandai placeholder).');
+
+        $this->info($neutralized.' akun dinetralkan (password acak, ditandai placeholder, sesi aktif dihapus).');
+        foreach ($skipped as $email) {
+            $this->warn("DILEWATI (password bukan 'password', bukan placeholder; tinjau manual): {$email}");
+        }
 
         return self::SUCCESS;
     }
