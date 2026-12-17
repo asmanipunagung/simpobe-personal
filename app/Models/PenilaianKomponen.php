@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PenilaianKomponen extends Model
 {
@@ -48,11 +50,32 @@ class PenilaianKomponen extends Model
         return $this->belongsTo(Mahasiswa::class, 'nim', 'nim');
     }
 
+    public function mkPengampu(): HasMany
+    {
+        return $this->hasMany(MkPengampu::class, 'kode_mk', 'kode_mk');
+    }
+
     public function scopeForClass($query, string $kodeMk, string $tahunAkademik, string $semester, string $kelas = 'REG')
     {
         return $query->where('kode_mk', $kodeMk)
             ->where('tahun_akademik', $tahunAkademik)
             ->where('smt', $semester)
             ->where('kelas', $kelas);
+    }
+
+    public function scopeDiampuOleh(Builder $query, User|int $user, bool $onlyKoordinator = false): Builder
+    {
+        $userId = $user instanceof User ? $user->id : $user;
+
+        return $query->whereExists(function ($sub) use ($userId, $onlyKoordinator): void {
+            $sub->selectRaw('1')
+                ->from('mk_pengampu')
+                ->whereColumn('mk_pengampu.kode_mk', 'penilaian_komponens.kode_mk')
+                ->whereColumn('mk_pengampu.tahun_akademik', 'penilaian_komponens.tahun_akademik')
+                ->whereRaw('mk_pengampu.semester = CAST(penilaian_komponens.smt AS CHAR)')
+                ->whereRaw("mk_pengampu.kelas = COALESCE(NULLIF(penilaian_komponens.kelas, ''), 'REG')")
+                ->where('mk_pengampu.user_id', $userId)
+                ->when($onlyKoordinator, fn ($q) => $q->where('mk_pengampu.is_koordinator', true));
+        });
     }
 }
