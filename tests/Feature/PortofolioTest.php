@@ -817,4 +817,45 @@ class PortofolioTest extends TestCase
         $resWithParam->assertStatus(200)->assertJsonCount(1, 'histories');
         $this->assertSame(['Legacy tanpa kelas'], collect($resWithParam->json('histories'))->pluck('catatan')->all());
     }
+
+    public function test_download_with_null_portofolio_period_orders_metadata_deterministically(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF308');
+
+        // Sisipkan dalam urutan acak agar query tanpa orderBy tidak kebetulan memilih yang terbaru
+        DB::table('penilaian_komponens')->insert([
+            [
+                'nim' => '2411', 'kode_mk' => 'IF308', 'prodi' => 'Informatika',
+                'tahun_akademik' => '2023/2024', 'smt' => '1', 'dosen1' => 'Dr. Terlama',
+            ],
+            [
+                'nim' => '2412', 'kode_mk' => 'IF308', 'prodi' => 'Informatika',
+                'tahun_akademik' => '2025/2026', 'smt' => '1', 'dosen1' => 'Dr. Terbaru Awal',
+            ],
+            [
+                'nim' => '2413', 'kode_mk' => 'IF308', 'prodi' => 'Informatika',
+                'tahun_akademik' => '2024/2025', 'smt' => '2', 'dosen1' => 'Dr. Menengah',
+            ],
+            [
+                'nim' => '2414', 'kode_mk' => 'IF308', 'prodi' => 'Informatika',
+                'tahun_akademik' => '2025/2026', 'smt' => '2', 'dosen1' => 'Dr. Terbaru Akhir',
+            ],
+        ]);
+
+        Portofolio::create([
+            'kode_mk' => 'IF308',
+            'angkatan' => '2024',
+            'tahun_akademik' => '',
+            'semester' => '',
+            'prodi' => 'Informatika',
+        ]);
+
+        $this->actingAs($user);
+
+        $download = $this->get('/portofolio/download/IF308/2024');
+        $download->assertStatus(200);
+        $this->assertSame('2025/2026', $download->viewData('metadata')['tahun_akademik']);
+        $this->assertSame('2', $download->viewData('metadata')['semester']);
+        $this->assertSame('Dr. Terbaru Akhir', $download->viewData('metadata')['dosen_koordinator']);
+    }
 }

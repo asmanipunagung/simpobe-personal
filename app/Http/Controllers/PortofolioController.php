@@ -280,6 +280,8 @@ class PortofolioController extends Controller
             ->whereIn('prodi', $prodiVariants)
             ->when(filled($portofolio->tahun_akademik), fn ($q) => $q->where('tahun_akademik', (string) $portofolio->tahun_akademik))
             ->when(filled($portofolio->semester), fn ($q) => $q->where('smt', (string) $portofolio->semester))
+            ->orderByDesc('tahun_akademik')
+            ->orderByDesc('id')
             ->first();
 
         $metadata = $info ? [
