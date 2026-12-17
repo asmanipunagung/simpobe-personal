@@ -23,6 +23,7 @@ class OpenSpoutNilaiImportTest extends TestCase
 
     private function seedAuditSiCourse(): void
     {
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         MataKuliah::create([
@@ -103,6 +104,7 @@ class OpenSpoutNilaiImportTest extends TestCase
 
     public function test_imports_multi_row_gradebook_with_presensi_poin_012_and_skips_footer_notes(): void
     {
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         MataKuliah::create([
