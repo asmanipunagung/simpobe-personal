@@ -22,7 +22,7 @@ class SiUndaPersonalSeederTest extends TestCase
     {
         config([
             'simpobe.owner.password' => 'password123',
-            'simpobe.owner.nuptk' => '1146760661130213',
+            'simpobe.owner.nuptk' => '0000000000000000',
         ]);
 
         $this->seed(SiUndaPersonalSeeder::class);
@@ -48,7 +48,7 @@ class SiUndaPersonalSeederTest extends TestCase
 
         $profil = $owner->profil;
         $this->assertNotNull($profil);
-        $this->assertSame('1146760661130213', $profil->nidn);
+        $this->assertSame('0000000000000000', $profil->nidn);
         $this->assertSame('S1 Sistem Informasi', $profil->prodi);
         $this->assertSame('Fakultas Ilmu Komputer', $profil->fakultas);
 
