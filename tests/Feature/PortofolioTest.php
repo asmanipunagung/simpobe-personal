@@ -2,8 +2,25 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\EvaluasiCpmkManager;
+use App\Livewire\PortofolioManager;
+use App\Models\Cpl;
+use App\Models\Cpmk;
+use App\Models\Fakultas;
+use App\Models\Kurikulum;
+use App\Models\Mahasiswa;
+use App\Models\MataKuliah;
+use App\Models\MetodePenilaian;
+use App\Models\Portofolio;
+use App\Models\Prodi;
+use App\Models\RelasiCapaian;
+use App\Models\SubCpmk;
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class PortofolioTest extends TestCase
@@ -14,10 +31,10 @@ class PortofolioTest extends TestCase
     {
         parent::setUp();
 
-        \Illuminate\Support\Facades\DB::statement('PRAGMA foreign_keys = OFF;');
+        DB::statement('PRAGMA foreign_keys = OFF;');
 
-        if (! \Illuminate\Support\Facades\Schema::hasTable('penilaian_komponens')) {
-            \Illuminate\Support\Facades\Schema::create('penilaian_komponens', function ($table) {
+        if (! Schema::hasTable('penilaian_komponens')) {
+            Schema::create('penilaian_komponens', function ($table) {
                 $table->id();
                 $table->string('nim')->nullable();
                 $table->string('kode_mk')->nullable();
@@ -42,8 +59,8 @@ class PortofolioTest extends TestCase
             });
         }
 
-        if (\Illuminate\Support\Facades\Schema::hasTable('portofolios')) {
-            \Illuminate\Support\Facades\Schema::table('portofolios', function (\Illuminate\Database\Schema\Blueprint $table) {
+        if (Schema::hasTable('portofolios')) {
+            Schema::table('portofolios', function (Blueprint $table) {
                 $cols = [
                     'prodi' => fn () => $table->string('prodi')->nullable(),
                     'integrasi_penelitian' => fn () => $table->string('integrasi_penelitian')->nullable(),
@@ -64,7 +81,7 @@ class PortofolioTest extends TestCase
                 ];
 
                 foreach ($cols as $name => $adder) {
-                    if (! \Illuminate\Support\Facades\Schema::hasColumn('portofolios', $name)) {
+                    if (! Schema::hasColumn('portofolios', $name)) {
                         $adder();
                     }
                 }
@@ -72,25 +89,25 @@ class PortofolioTest extends TestCase
         }
 
         try {
-            \Illuminate\Support\Facades\Schema::table('mata_kuliah', function ($table) {
+            Schema::table('mata_kuliah', function ($table) {
                 $table->unique('kode_mk');
             });
         } catch (\Exception $e) {
         }
         try {
-            \Illuminate\Support\Facades\Schema::table('cpl_prodi', function ($table) {
+            Schema::table('cpl_prodi', function ($table) {
                 $table->unique('kode_cpl');
             });
         } catch (\Exception $e) {
         }
         try {
-            \Illuminate\Support\Facades\Schema::table('cpmk', function ($table) {
+            Schema::table('cpmk', function ($table) {
                 $table->unique('kode_cpmk');
             });
         } catch (\Exception $e) {
         }
         try {
-            \Illuminate\Support\Facades\Schema::table('sub_cpmk', function ($table) {
+            Schema::table('sub_cpmk', function ($table) {
                 $table->unique('kode_sub_cpmk');
             });
         } catch (\Exception $e) {
@@ -119,25 +136,25 @@ class PortofolioTest extends TestCase
     public function test_user_can_download_portofolio_with_correct_dynamic_attributes(): void
     {
         // 1. Setup master data
-        $fakultas = \App\Models\Fakultas::create([
+        $fakultas = Fakultas::create([
             'nama_fakultas' => 'Kesehatan',
             'kode_fakultas' => 'FKES',
         ]);
 
-        $prodi = \App\Models\Prodi::create([
+        $prodi = Prodi::create([
             'fakultas_id' => $fakultas->id,
             'nama_prodi' => 'S1 Farmasi',
             'kode_prodi' => 'FAR-S1',
             'jenjang' => 'S1',
         ]);
 
-        $kurikulum = \App\Models\Kurikulum::create([
+        $kurikulum = Kurikulum::create([
             'nama_kurikulum' => 'Kurikulum Farmasi 2026',
             'tahun' => 2026,
             'is_aktif' => true,
         ]);
 
-        $mk = \App\Models\MataKuliah::create([
+        $mk = MataKuliah::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_mk' => 'FA1104',
             'nama_mk' => 'Kimia Farmasi',
@@ -151,21 +168,21 @@ class PortofolioTest extends TestCase
         ]);
 
         // Create Cpl, Cpmk, SubCpmk
-        $cpl = \App\Models\Cpl::create([
+        $cpl = Cpl::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_cpl' => 'CPL1',
             'deskripsi_cpl' => 'Deskripsi CPL1',
             'prodi' => 'S1 Farmasi',
         ]);
 
-        $cpmk = \App\Models\Cpmk::create([
+        $cpmk = Cpmk::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_cpmk' => 'CPMK1',
             'deskripsi_cpmk' => 'Deskripsi CPMK1',
             'prodi' => 'S1 Farmasi',
         ]);
 
-        $subCpmk = \App\Models\SubCpmk::create([
+        $subCpmk = SubCpmk::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_sub_cpmk' => 'Sub-CPMK1',
             'uraian_sub_cpmk' => 'Uraian Sub-CPMK1',
@@ -174,7 +191,7 @@ class PortofolioTest extends TestCase
         ]);
 
         // Create RelasiCapaian
-        \App\Models\RelasiCapaian::create([
+        RelasiCapaian::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_mk' => 'FA1104',
             'kode_cpl' => 'CPL1',
@@ -184,7 +201,7 @@ class PortofolioTest extends TestCase
         ]);
 
         // Create MetodePenilaian
-        \App\Models\MetodePenilaian::create([
+        MetodePenilaian::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_mk' => 'FA1104',
             'kode_cpmk' => 'CPMK1',
@@ -195,7 +212,7 @@ class PortofolioTest extends TestCase
         ]);
 
         // Create Mahasiswa
-        $mahasiswa = \App\Models\Mahasiswa::create([
+        $mahasiswa = Mahasiswa::create([
             'nim' => '111111',
             'nama' => 'Budi',
             'angkatan' => '2024',
@@ -203,7 +220,7 @@ class PortofolioTest extends TestCase
         ]);
 
         // Create PenilaianKomponen
-        \Illuminate\Support\Facades\DB::table('penilaian_komponens')->insert([
+        DB::table('penilaian_komponens')->insert([
             'nim' => '111111',
             'kode_mk' => 'FA1104',
             'uts' => 80,
@@ -236,7 +253,7 @@ class PortofolioTest extends TestCase
         ]);
 
         // 3. Setup Portofolio
-        $portofolio = \App\Models\Portofolio::create([
+        $portofolio = Portofolio::create([
             'kode_mk' => 'FA1104',
             'angkatan' => '2024',
             'link_rps' => 'http://example.com/rps',
@@ -274,7 +291,7 @@ class PortofolioTest extends TestCase
             'nik' => '112233',
         ]);
 
-        \App\Models\Mahasiswa::create([
+        Mahasiswa::create([
             'nim' => 'APT001',
             'nama' => 'Ahmad Apoteker A',
             'angkatan' => '2024',
@@ -282,7 +299,7 @@ class PortofolioTest extends TestCase
             'kelas' => 'A',
         ]);
 
-        \App\Models\Mahasiswa::create([
+        Mahasiswa::create([
             'nim' => 'APT002',
             'nama' => 'Budi Apoteker B',
             'angkatan' => '2024',
@@ -290,7 +307,7 @@ class PortofolioTest extends TestCase
             'kelas' => 'B',
         ]);
 
-        \App\Models\MataKuliah::create([
+        MataKuliah::create([
             'kode_mk' => 'APT101',
             'nama_mk' => 'Farmasi Klinik',
             'prodi' => 'Profesi Apoteker',
@@ -298,15 +315,26 @@ class PortofolioTest extends TestCase
             'smt' => 1,
         ]);
 
-        \Illuminate\Support\Facades\DB::table('penilaian_komponens')->insert([
+        DB::table('penilaian_komponens')->insert([
             ['nim' => 'APT001', 'kode_mk' => 'APT101', 'prodi' => 'Profesi Apoteker', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Apoteker'],
             ['nim' => 'APT002', 'kode_mk' => 'APT101', 'prodi' => 'Profesi Apoteker', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Apoteker'],
         ]);
 
-        \App\Models\Portofolio::create([
+        Portofolio::create([
             'kode_mk' => 'APT101',
             'angkatan' => '2024',
+            'tahun_akademik' => '2024/2025',
+            'semester' => '1',
             'kelas' => 'A',
+            'prodi' => 'Profesi Apoteker',
+        ]);
+
+        Portofolio::create([
+            'kode_mk' => 'APT101',
+            'angkatan' => '2024',
+            'tahun_akademik' => '2024/2025',
+            'semester' => '1',
+            'kelas' => 'B',
             'prodi' => 'Profesi Apoteker',
         ]);
 
@@ -343,7 +371,7 @@ class PortofolioTest extends TestCase
             'nik' => '998877',
         ]);
 
-        \App\Models\Mahasiswa::create([
+        Mahasiswa::create([
             'nim' => 'IF001',
             'nama' => 'Mhs Class A',
             'angkatan' => '2024',
@@ -351,7 +379,7 @@ class PortofolioTest extends TestCase
             'kelas' => 'A',
         ]);
 
-        \App\Models\Mahasiswa::create([
+        Mahasiswa::create([
             'nim' => 'IF002',
             'nama' => 'Mhs Class B',
             'angkatan' => '2024',
@@ -359,7 +387,7 @@ class PortofolioTest extends TestCase
             'kelas' => 'B',
         ]);
 
-        \App\Models\MataKuliah::create([
+        MataKuliah::create([
             'kode_mk' => 'IF101',
             'nama_mk' => 'Algoritma',
             'prodi' => 'Informatika',
@@ -367,12 +395,12 @@ class PortofolioTest extends TestCase
             'smt' => 1,
         ]);
 
-        \Illuminate\Support\Facades\DB::table('penilaian_komponens')->insert([
+        DB::table('penilaian_komponens')->insert([
             ['nim' => 'IF001', 'kode_mk' => 'IF101', 'prodi' => 'Informatika', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Info'],
             ['nim' => 'IF002', 'kode_mk' => 'IF101', 'prodi' => 'Informatika', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Info'],
         ]);
 
-        \App\Models\Portofolio::create([
+        Portofolio::create([
             'kode_mk' => 'IF101',
             'angkatan' => '2024',
             'prodi' => 'Informatika',
@@ -405,7 +433,7 @@ class PortofolioTest extends TestCase
             'nidn' => '123456789',
         ]);
 
-        $portofolio = \App\Models\Portofolio::create([
+        $portofolio = Portofolio::create([
             'kode_mk' => 'IF202',
             'angkatan' => '2024',
             'prodi' => 'Informatika',
@@ -443,7 +471,7 @@ class PortofolioTest extends TestCase
         $user = User::factory()->create(['role' => 'dosen']);
         $user->profil()->create(['prodi' => 'Informatika', 'nik' => '1234567890', 'fakultas' => 'Fakultas Kesehatan']);
 
-        \App\Models\MataKuliah::create([
+        MataKuliah::create([
             'kode_mk' => 'IF303',
             'nama_mk' => 'Pemrograman Web',
             'prodi' => 'Informatika',
@@ -451,9 +479,11 @@ class PortofolioTest extends TestCase
             'smt' => '3',
         ]);
 
-        $portofolio = \App\Models\Portofolio::create([
+        $portofolio = Portofolio::create([
             'kode_mk' => 'IF303',
             'angkatan' => '2024',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
             'kelas' => 'REG',
             'prodi' => 'Informatika',
             'status_kaprodi' => 'Ditolak',
@@ -464,10 +494,12 @@ class PortofolioTest extends TestCase
         $this->actingAs($user);
 
         // Test Livewire component
-        \Livewire\Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+        Livewire::test(EvaluasiCpmkManager::class, [
             'angkatan' => '2024',
             'kode_mk' => 'IF303',
         ])
+            ->set('metadata.tahun_akademik', '2026/2027')
+            ->set('metadata.semester', 'Ganjil')
             ->set('link_rps', 'https://drive.google.com/rps')
             ->set('lik_jurnal_pengajaran', 'https://drive.google.com/jurnal')
             ->set('link_presensi_kehadiran_mahasiswa', 'https://drive.google.com/presensi')
@@ -482,10 +514,12 @@ class PortofolioTest extends TestCase
         $this->assertEquals('Ditolak', $portofolio->status_kaprodi);
 
         // Calling submitPortofolioRevision must change status to Sudah Direvisi and increment jumlah_revisi
-        \Livewire\Livewire::test(\App\Livewire\EvaluasiCpmkManager::class, [
+        Livewire::test(EvaluasiCpmkManager::class, [
             'angkatan' => '2024',
             'kode_mk' => 'IF303',
         ])
+            ->set('metadata.tahun_akademik', '2026/2027')
+            ->set('metadata.semester', 'Ganjil')
             ->set('link_rps', 'https://drive.google.com/rps')
             ->set('lik_jurnal_pengajaran', 'https://drive.google.com/jurnal')
             ->set('link_presensi_kehadiran_mahasiswa', 'https://drive.google.com/presensi')
@@ -498,5 +532,105 @@ class PortofolioTest extends TestCase
         $portofolio->refresh();
         $this->assertEquals('Sudah Direvisi', $portofolio->status_kaprodi);
         $this->assertEquals(1, $portofolio->jumlah_revisi);
+    }
+
+    private function createInformatikaUserWithCourse(string $kodeMk): User
+    {
+        $user = User::factory()->create();
+        $user->profil()->create([
+            'prodi' => 'Informatika',
+            'fakultas' => 'Fakultas Sains dan Teknologi',
+            'jabatan_struktural' => 'Dosen',
+            'nidn' => '556677',
+            'nik' => '556677',
+        ]);
+
+        MataKuliah::create([
+            'kode_mk' => $kodeMk,
+            'nama_mk' => 'Algoritma',
+            'prodi' => 'Informatika',
+            'sks' => 3,
+            'smt' => 1,
+        ]);
+
+        return $user;
+    }
+
+    public function test_download_and_history_use_the_requested_period(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF301');
+
+        $lama = Portofolio::create([
+            'kode_mk' => 'IF301', 'angkatan' => '2024', 'tahun_akademik' => '2024/2025',
+            'semester' => '1', 'kelas' => 'REG', 'prodi' => 'Informatika', 'status_kaprodi' => 'Ditolak',
+        ]);
+        $baru = Portofolio::create([
+            'kode_mk' => 'IF301', 'angkatan' => '2024', 'tahun_akademik' => '2025/2026',
+            'semester' => '1', 'kelas' => 'REG', 'prodi' => 'Informatika', 'status_kaprodi' => 'Disetujui',
+        ]);
+
+        foreach ([[$lama, 'Catatan periode lama'], [$baru, 'Catatan periode baru']] as [$portofolio, $catatan]) {
+            DB::table('portofolio_verifikasis')->insert([
+                'portofolio_id' => $portofolio->id, 'kode_mk' => 'IF301', 'angkatan' => '2024',
+                'role' => 'kaprodi', 'status' => $portofolio->status_kaprodi, 'catatan' => $catatan,
+                'revisi_ke' => 0, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($user);
+
+        $download = $this->get('/portofolio/download/IF301/2024?tahun_akademik=2024/2025&semester=1');
+        $download->assertStatus(200);
+        $this->assertSame($lama->id, $download->viewData('portofolio')->id);
+
+        $download = $this->get('/portofolio/download/IF301/2024?tahun_akademik=2025/2026&semester=1');
+        $this->assertSame($baru->id, $download->viewData('portofolio')->id);
+
+        $this->get('/portofolio/download/IF301/2024?tahun_akademik=2023/2024&semester=1')->assertNotFound();
+        $this->get('/portofolio/download/IF301/2024?tahun_akademik=2024/2025&semester=2')->assertNotFound();
+
+        $this->getJson('/portofolio/history/IF301/2024?tahun_akademik=2024/2025&semester=1')
+            ->assertJsonPath('portofolio.status_kaprodi', 'Ditolak')
+            ->assertJsonCount(1, 'histories')
+            ->assertJsonPath('histories.0.catatan', 'Catatan periode lama');
+
+        $this->getJson('/portofolio/history/IF301/2024?tahun_akademik=2025/2026&semester=1')
+            ->assertJsonPath('portofolio.status_kaprodi', 'Disetujui')
+            ->assertJsonPath('histories.0.catatan', 'Catatan periode baru');
+
+        $this->getJson('/portofolio/history/IF301/2024?tahun_akademik=2023/2024&semester=1')
+            ->assertJsonPath('portofolio', null);
+    }
+
+    public function test_portofolio_manager_paginates_result_rows_and_keeps_kelas(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF401');
+
+        $rows = [];
+        for ($year = 2000; $year < 2018; $year++) {
+            $rows[] = ['nim' => 'N'.$year, 'kode_mk' => 'IF401', 'prodi' => 'Informatika',
+                'tahun_akademik' => "{$year}/".($year + 1), 'smt' => '1', 'dosen1' => 'Dr. Info'];
+        }
+        DB::table('penilaian_komponens')->insert($rows);
+
+        foreach (['A', 'B'] as $kelas) {
+            Portofolio::create([
+                'kode_mk' => 'IF401', 'angkatan' => '2024', 'tahun_akademik' => '2017/2018',
+                'semester' => '1', 'kelas' => $kelas, 'prodi' => 'Informatika',
+            ]);
+        }
+
+        $this->actingAs($user);
+
+        $component = Livewire::test(PortofolioManager::class);
+        $page1 = $component->viewData('data_portofolio');
+
+        $this->assertSame(19, $page1->total());
+        $this->assertCount(15, $page1->items());
+        $this->assertSame(['A', 'B'], collect($page1->items())->pluck('kelas')->filter()->values()->all());
+
+        $page2 = $component->call('setPage', 2)->viewData('data_portofolio');
+        $this->assertCount(4, $page2->items());
+        $this->assertSame(2, $page2->currentPage());
     }
 }

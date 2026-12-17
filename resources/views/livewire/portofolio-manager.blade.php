@@ -89,14 +89,14 @@
                     <td class="border border-gray-200 px-6 py-4 text-center">
                         @if($dt->hasPortofolio)
                             <div class="flex justify-center items-center gap-2">
-                                <a href="{{ route('penilaian.evaluasi_cpmk_hasil', ['kode_mk' => $dt->kode_mk, 'angkatan' => $dt->angkatan, 'kelas' => $dt->kelas]) }}"
+                                <a href="{{ route('penilaian.evaluasi_cpmk_hasil', array_filter(['kode_mk' => $dt->kode_mk, 'angkatan' => $dt->angkatan, 'tahun_akademik' => $dt->tahun_akademik, 'semester' => $dt->semester, 'kelas' => $dt->kelas])) }}"
                                    class="inline-flex items-center px-3 py-1.5 bg-blue-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 shadow-sm transition">
                                     <svg class="w-3.5 h-3.5 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
                                     </svg>
                                     Edit
                                 </a>
-                                <a href="{{ route('portofolio.download', ['kode_mk' => $dt->kode_mk, 'angkatan' => $dt->angkatan, 'kelas' => $dt->kelas]) }}"
+                                <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $dt->kode_mk, 'angkatan' => $dt->angkatan, 'tahun_akademik' => $dt->tahun_akademik, 'semester' => $dt->semester, 'kelas' => $dt->kelas])) }}"
                                    target="_blank"
                                    class="inline-flex items-center px-3 py-1.5 bg-emerald-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-700 shadow-sm transition">
                                     <svg class="w-3.5 h-3.5 me-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

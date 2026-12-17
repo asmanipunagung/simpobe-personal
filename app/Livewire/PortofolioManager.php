@@ -2,9 +2,9 @@
 
 namespace App\Livewire;
 
-use App\Models\Portofolio;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -28,7 +28,7 @@ class PortofolioManager extends Component
         $this->resetPage();
     }
 
-    public function render(): \Illuminate\View\View
+    public function render(): View
     {
         $prodiUser = Auth::user()->profil->prodi ?? null;
 
@@ -41,6 +41,11 @@ class PortofolioManager extends Component
 
         $query = DB::table('mata_kuliah')
             ->join('penilaian_komponens', 'mata_kuliah.kode_mk', '=', 'penilaian_komponens.kode_mk')
+            ->leftJoin('portofolios', function ($join) {
+                $join->on('portofolios.kode_mk', '=', 'penilaian_komponens.kode_mk')
+                    ->on('portofolios.tahun_akademik', '=', 'penilaian_komponens.tahun_akademik')
+                    ->on('portofolios.semester', '=', 'penilaian_komponens.smt');
+            })
             ->where('mata_kuliah.prodi', $prodiUser)
             ->when($this->filterTahun, fn ($q) => $q->where('penilaian_komponens.tahun_akademik', $this->filterTahun))
             ->when($this->search, function ($q) {
@@ -54,45 +59,27 @@ class PortofolioManager extends Component
                 'mata_kuliah.kode_mk',
                 'penilaian_komponens.tahun_akademik',
                 'penilaian_komponens.smt as semester',
-                'mata_kuliah.prodi'
+                'mata_kuliah.prodi',
+                'portofolios.id as portofolio_id',
+                'portofolios.angkatan',
+                'portofolios.kelas',
+                'portofolios.integrasi_penelitian',
+                'portofolios.integrasi_pengabmas'
             )
             ->distinct()
             ->orderBy('penilaian_komponens.tahun_akademik', 'desc')
-            ->orderBy('mata_kuliah.kode_mk', 'asc');
+            ->orderBy('mata_kuliah.kode_mk', 'asc')
+            ->orderBy('portofolios.angkatan', 'asc')
+            ->orderBy('portofolios.kelas', 'asc');
 
-        $data_portofolio = $query->paginate(15);
+        $data_portofolio = $query->paginate(15)->through(function ($row) {
+            $row->semester = (string) $row->semester;
+            $row->hasPortofolio = $row->portofolio_id !== null;
+            $row->is_penelitian = ! empty($row->integrasi_penelitian);
+            $row->is_pengabmas = ! empty($row->integrasi_pengabmas);
 
-        $data_portofolio->setCollection(
-            $data_portofolio->getCollection()->flatMap(function ($item) {
-                $portofolios = Portofolio::where('kode_mk', $item->kode_mk)
-                    ->where('tahun_akademik', $item->tahun_akademik)
-                    ->where('semester', $item->semester)
-                    ->orderBy('angkatan')
-                    ->orderBy('kelas')
-                    ->get();
-
-                if ($portofolios->isEmpty()) {
-                    $item->hasPortofolio = false;
-                    $item->angkatan = null;
-                    $item->kelas = null;
-                    $item->is_penelitian = false;
-                    $item->is_pengabmas = false;
-
-                    return [$item];
-                }
-
-                return $portofolios->map(function (Portofolio $portofolio) use ($item) {
-                    $row = clone $item;
-                    $row->hasPortofolio = true;
-                    $row->angkatan = $portofolio->angkatan;
-                    $row->kelas = $portofolio->kelas;
-                    $row->is_penelitian = ! empty($portofolio->integrasi_penelitian);
-                    $row->is_pengabmas = ! empty($portofolio->integrasi_pengabmas);
-
-                    return $row;
-                });
-            })->values()
-        );
+            return $row;
+        });
 
         return view('livewire.portofolio-manager', [
             'data_portofolio' => $data_portofolio,
