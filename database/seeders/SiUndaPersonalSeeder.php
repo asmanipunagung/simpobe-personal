@@ -81,6 +81,10 @@ class SiUndaPersonalSeeder extends Seeder
             ]
         );
 
+        if (! config('simpobe.personal_mode')) {
+            return;
+        }
+
         $ownerEmail = (string) config('simpobe.owner.email', 'agoeng@si-unda.local');
         $ownerName = (string) config('simpobe.owner.name', 'Agung Purwanto, M.Kom.');
         OwnerCredentials::assertConfigured();
