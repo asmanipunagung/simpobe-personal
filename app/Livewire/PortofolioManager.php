@@ -66,7 +66,18 @@ class PortofolioManager extends Component
                 'portofolios.integrasi_penelitian',
                 'portofolios.integrasi_pengabmas'
             )
-            ->distinct()
+            ->groupBy(
+                'mata_kuliah.nama_mk',
+                'mata_kuliah.kode_mk',
+                'penilaian_komponens.tahun_akademik',
+                'penilaian_komponens.smt',
+                'mata_kuliah.prodi',
+                'portofolios.id',
+                'portofolios.angkatan',
+                'portofolios.kelas',
+                'portofolios.integrasi_penelitian',
+                'portofolios.integrasi_pengabmas'
+            )
             ->orderBy('penilaian_komponens.tahun_akademik', 'desc')
             ->orderBy('mata_kuliah.kode_mk', 'asc')
             ->orderBy('portofolios.angkatan', 'asc')

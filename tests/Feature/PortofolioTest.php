@@ -642,8 +642,10 @@ class PortofolioTest extends TestCase
 
         $rows = [];
         for ($year = 2000; $year < 2018; $year++) {
-            $rows[] = ['nim' => 'N'.$year, 'kode_mk' => 'IF401', 'prodi' => 'Informatika',
-                'tahun_akademik' => "{$year}/".($year + 1), 'smt' => '1', 'dosen1' => 'Dr. Info'];
+            for ($mhs = 1; $mhs <= 3; $mhs++) {
+                $rows[] = ['nim' => "N{$year}-{$mhs}", 'kode_mk' => 'IF401', 'prodi' => 'Informatika',
+                    'tahun_akademik' => "{$year}/".($year + 1), 'smt' => '1', 'dosen1' => 'Dr. Info'];
+            }
         }
         DB::table('penilaian_komponens')->insert($rows);
 
@@ -660,10 +662,13 @@ class PortofolioTest extends TestCase
         $page1 = $component->viewData('data_portofolio');
 
         $this->assertSame(19, $page1->total());
+        $this->assertSame(2, $page1->lastPage());
         $this->assertCount(15, $page1->items());
         $this->assertSame(['A', 'B'], collect($page1->items())->pluck('kelas')->filter()->values()->all());
 
         $page2 = $component->call('setPage', 2)->viewData('data_portofolio');
+        $this->assertSame(19, $page2->total());
+        $this->assertSame(2, $page2->lastPage());
         $this->assertCount(4, $page2->items());
         $this->assertSame(2, $page2->currentPage());
     }
