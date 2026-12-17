@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -39,6 +41,16 @@ class Portofolio extends Model
     public function details()
     {
         return $this->hasMany(PortofolioDetail::class);
+    }
+
+    public function mataKuliah(): BelongsTo
+    {
+        return $this->belongsTo(MataKuliah::class, 'kode_mk', 'kode_mk');
+    }
+
+    public function mkPengampu(): HasMany
+    {
+        return $this->hasMany(MkPengampu::class, 'kode_mk', 'kode_mk');
     }
 
     /**

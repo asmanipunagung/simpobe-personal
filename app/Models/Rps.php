@@ -63,6 +63,11 @@ class Rps extends Model
         return $this->belongsToMany(User::class, 'rps_pengampu', 'rps_id', 'user_id');
     }
 
+    public function mkPengampu(): HasMany
+    {
+        return $this->hasMany(MkPengampu::class, 'kode_mk', 'kode_mk');
+    }
+
     public function details(): HasMany
     {
         return $this->hasMany(RpsDetail::class, 'rps_id');

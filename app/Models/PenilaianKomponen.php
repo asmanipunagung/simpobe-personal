@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PenilaianKomponen extends Model
 {
@@ -46,6 +47,11 @@ class PenilaianKomponen extends Model
     public function mahasiswa()
     {
         return $this->belongsTo(Mahasiswa::class, 'nim', 'nim');
+    }
+
+    public function mkPengampu(): HasMany
+    {
+        return $this->hasMany(MkPengampu::class, 'kode_mk', 'kode_mk');
     }
 
     public function scopeForClass($query, string $kodeMk, string $tahunAkademik, string $semester, string $kelas = 'REG')

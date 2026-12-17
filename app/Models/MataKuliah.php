@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MataKuliah extends Model
 {
@@ -53,5 +55,24 @@ class MataKuliah extends Model
         // Relasi ke tabel metode_penilaian berdasarkan kode_mk dan kode_cpmk
         return $this->hasMany(MetodePenilaian::class, 'kode_cpmk', 'kode_cpmk')
             ->where('kode_mk', $this->kode_mk);
+    }
+
+    public function mkPengampu(): HasMany
+    {
+        return $this->hasMany(MkPengampu::class, 'kode_mk', 'kode_mk');
+    }
+
+    public function dosenPengampu(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            User::class,
+            'mk_pengampu',
+            'kode_mk',
+            'user_id',
+            'kode_mk',
+            'id'
+        )
+            ->withPivot(['tahun_akademik', 'semester', 'kelas', 'is_koordinator'])
+            ->withTimestamps();
     }
 }

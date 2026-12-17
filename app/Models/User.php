@@ -3,7 +3,11 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -14,7 +18,7 @@ class User extends Authenticatable
 {
     use HasApiTokens;
 
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasFactory;
 
     use HasProfilePhoto;
@@ -121,7 +125,7 @@ class User extends Authenticatable
         return str_contains($jabatan, 'dekan');
     }
 
-    public function canEditOrDeleteRps(?\App\Models\Rps $rps = null): bool
+    public function canEditOrDeleteRps(?Rps $rps = null): bool
     {
         if ((int) $this->level === 1) {
             return true;
@@ -149,14 +153,33 @@ class User extends Authenticatable
     /**
      * Relasi One-to-One ke DosenProfil
      */
-    public function profil(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function profil(): HasOne
     {
         return $this->hasOne(DosenProfil::class, 'user_id');
     }
 
-    public function dosenProfil()
+    public function dosenProfil(): HasOne
     {
         return $this->hasOne(DosenProfil::class, 'user_id');
+    }
+
+    public function mkPengampu(): HasMany
+    {
+        return $this->hasMany(MkPengampu::class, 'user_id');
+    }
+
+    public function mataKuliahDiampu(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            MataKuliah::class,
+            'mk_pengampu',
+            'user_id',
+            'kode_mk',
+            'id',
+            'kode_mk'
+        )
+            ->withPivot(['tahun_akademik', 'semester', 'kelas', 'is_koordinator'])
+            ->withTimestamps();
     }
 
     /**
