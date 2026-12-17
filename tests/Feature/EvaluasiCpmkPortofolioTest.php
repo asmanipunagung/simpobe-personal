@@ -19,6 +19,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -886,5 +887,82 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             ->assertSet('metadata.tahun_akademik', '-')
             ->assertSet('metadata.semester', '-')
             ->assertSet('hasPortofolio', false);
+    }
+
+    public function test_locked_period_properties_reject_client_payload_mutations(): void
+    {
+        $user = User::factory()->create(['role' => 'dosen']);
+        $user->profil()->create([
+            'prodi' => 'S1 Sistem Informasi',
+            'nik' => '777003',
+            'nidn' => '777003',
+            'fakultas' => 'FST',
+        ]);
+
+        MataKuliah::create([
+            'kode_mk' => 'SIX203',
+            'nama_mk' => 'Jaringan Komputer',
+            'prodi' => 'S1 Sistem Informasi',
+            'sks' => 3,
+            'smt' => 3,
+        ]);
+
+        Mahasiswa::create([
+            'nim' => '2457201888',
+            'nama' => 'Sari',
+            'angkatan' => '2024',
+            'prodi' => 'S1 Sistem Informasi',
+            'kelas' => 'REG',
+        ]);
+
+        DB::table('penilaian_komponens')->insert([
+            'nim' => '2457201888',
+            'kode_mk' => 'SIX203',
+            'tahun_akademik' => '2024/2025',
+            'smt' => 'Ganjil',
+            'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        $this->actingAs($user);
+
+        $cases = [
+            ['tahun_akademik', ['2024/2025']],
+            ['tahun_akademik', str_repeat('2', 25)],
+            ['semester', ['Ganjil']],
+            ['semester', str_repeat('G', 25)],
+        ];
+
+        foreach ($cases as [$property, $payload]) {
+            $component = Livewire::withQueryParams([
+                'angkatan' => '2024',
+                'kode_mk' => 'SIX203',
+                'tahun_akademik' => '2024/2025',
+                'semester' => 'Ganjil',
+            ])->test(EvaluasiCpmkManager::class);
+
+            try {
+                $component->set($property, $payload);
+                $this->fail("Expected CannotUpdateLockedPropertyException for {$property}.");
+            } catch (CannotUpdateLockedPropertyException $e) {
+                $this->assertSame($property, $e->property);
+            }
+        }
+
+        // Klien tidak dapat mereset hasInvalidPeriodParam dari true menjadi false
+        $invalidComponent = Livewire::withQueryParams([
+            'angkatan' => '2024',
+            'kode_mk' => 'SIX203',
+            'tahun_akademik' => ['2024/2025'],
+            'semester' => 'Ganjil',
+        ])->test(EvaluasiCpmkManager::class)
+            ->assertSet('hasInvalidPeriodParam', true)
+            ->assertSet('metadata.tahun_akademik', '-');
+
+        try {
+            $invalidComponent->set('hasInvalidPeriodParam', false);
+            $this->fail('Expected CannotUpdateLockedPropertyException for hasInvalidPeriodParam.');
+        } catch (CannotUpdateLockedPropertyException $e) {
+            $this->assertSame('hasInvalidPeriodParam', $e->property);
+        }
     }
 }

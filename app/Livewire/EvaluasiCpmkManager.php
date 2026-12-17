@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -28,11 +29,14 @@ class EvaluasiCpmkManager extends Component
     public $kelas;
 
     #[Url]
+    #[Locked]
     public $tahun_akademik;
 
     #[Url]
+    #[Locked]
     public $semester;
 
+    #[Locked]
     public bool $hasInvalidPeriodParam = false;
 
     // Data Utama
@@ -210,6 +214,11 @@ class EvaluasiCpmkManager extends Component
             $this->list_cpmk = collect();
 
             return;
+        }
+
+        if (! $this->hasInvalidPeriodParam) {
+            $this->tahun_akademik = $this->normalizePeriodParam($this->tahun_akademik);
+            $this->semester = $this->normalizePeriodParam($this->semester);
         }
 
         $info = $this->hasInvalidPeriodParam
