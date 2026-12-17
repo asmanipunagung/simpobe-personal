@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Models\MkPengampu;
 use App\Models\Rps;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -28,8 +29,20 @@ class RpsPolicy
             return true;
         }
 
-        // Dosen boleh membuat RPS; pembatasan akses berlaku pada lihat/ubah/hapus.
-        return true;
+        if ($kodeMk === null || $kodeMk === '') {
+            return false;
+        }
+
+        if ($user->mengampuMataKuliah($kodeMk)) {
+            return true;
+        }
+
+        // Fallback legacy hanya bila MK belum punya mapping mk_pengampu sama sekali.
+        if (! MkPengampu::where('kode_mk', $kodeMk)->exists()) {
+            return (bool) config('simpobe.legacy_unmapped_mk_visible');
+        }
+
+        return false;
     }
 
     public function update(User $user, Rps $rps): bool

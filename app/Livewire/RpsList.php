@@ -573,14 +573,23 @@ class RpsList extends Component
             'docxFile.max' => 'Ukuran berkas maksimal 15 MB.',
         ]);
 
-        if ($this->docxKodeMk !== '') {
-            $this->authorize('create', [Rps::class, $this->docxKodeMk]);
+        try {
+            $parsed = $importer->parseDocx($this->docxFile->getRealPath());
+            $kodeMk = strtoupper(trim($this->docxKodeMk !== '' ? $this->docxKodeMk : (string) ($parsed['kode_mk'] ?? '')));
+        } catch (Throwable $e) {
+            session()->flash('error', 'Gagal membaca RPS DOCX: '.$e->getMessage());
+            $this->closeUploadDocxModal();
+
+            return;
         }
+
+        // Otorisasi atas MK final (termasuk yang terbaca dari isi/nama berkas).
+        $this->authorize('create', [Rps::class, $kodeMk]);
 
         try {
             $rps = $importer->importFromFile(
                 $this->docxFile->getRealPath(),
-                $this->docxKodeMk !== '' ? $this->docxKodeMk : null,
+                $kodeMk !== '' ? $kodeMk : null,
                 trim($this->docxTahunAjaran),
                 auth()->user(),
                 $this->docxFile->getClientOriginalName()
