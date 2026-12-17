@@ -20,8 +20,13 @@ set +a
 
 DB_DATABASE="${DB_DATABASE:-simpobe_personal}"
 DB_USERNAME="${DB_USERNAME:-simpobe_user}"
-DB_PASSWORD="${DB_PASSWORD:-simpobe_local_pass}"
-DB_ROOT_PASSWORD="${DB_ROOT_PASSWORD:-simpobe_root_pass}"
+
+for required_var in DB_PASSWORD DB_ROOT_PASSWORD; do
+    if [ -z "${!required_var:-}" ]; then
+        echo "Error: ${required_var} kosong di .env. Isi dengan password kuat sebelum menjalankan." >&2
+        exit 1
+    fi
+done
 
 podman network exists "${NET_NAME}" || podman network create "${NET_NAME}"
 podman volume exists "${DB_VOL}" || podman volume create "${DB_VOL}"
@@ -31,14 +36,15 @@ if ! podman image exists "${WEB_IMAGE}"; then
 fi
 
 if ! podman container exists "${DB_NAME_CTR}"; then
+    export MARIADB_PASSWORD="${DB_PASSWORD}" MARIADB_ROOT_PASSWORD="${DB_ROOT_PASSWORD}"
     podman run -d \
         --name "${DB_NAME_CTR}" \
         --network "${NET_NAME}" \
         -p 127.0.0.1:3309:3306 \
         -e MARIADB_DATABASE="${DB_DATABASE}" \
         -e MARIADB_USER="${DB_USERNAME}" \
-        -e MARIADB_PASSWORD="${DB_PASSWORD}" \
-        -e MARIADB_ROOT_PASSWORD="${DB_ROOT_PASSWORD}" \
+        -e MARIADB_PASSWORD \
+        -e MARIADB_ROOT_PASSWORD \
         -v "${DB_VOL}:/var/lib/mysql" \
         docker.io/library/mariadb:10.11
 else
