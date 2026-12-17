@@ -50,6 +50,7 @@ class EvaluasiCpmkManager extends Component
     #[Locked]
     public $metadata = [];
 
+    #[Locked]
     public $prodi_login;
 
     // Properti Portofolio (UI)
@@ -57,16 +58,20 @@ class EvaluasiCpmkManager extends Component
 
     public $hasPortofolio = false;
 
+    #[Locked]
     public $status_kaprodi = 'Pending';
 
+    #[Locked]
     public $status_dekan = 'Pending';
 
     public $catatan_kaprodi;
 
     public $catatan_dekan;
 
+    #[Locked]
     public $verified_kaprodi_at;
 
+    #[Locked]
     public $verified_dekan_at;
 
     public $verifikasi_histories = [];

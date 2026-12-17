@@ -8,6 +8,7 @@ use App\Models\Mahasiswa;
 use App\Models\Prodi;
 use App\Models\RelasiCapaian;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class KetercapaianCplManager extends Component
@@ -22,6 +23,7 @@ class KetercapaianCplManager extends Component
 
     public $kelas = '';
 
+    #[Locked]
     public $prodi_login;
 
     public $list_cpl = [];

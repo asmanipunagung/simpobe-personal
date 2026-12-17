@@ -67,4 +67,26 @@ class LivewireTamperingP1BTest extends TestCase
 
         $this->assertDatabaseHas('prodi', ['id' => $prodi->id]);
     }
+    public function test_prodi_login_and_status_flags_are_locked_against_client_mutation(): void
+    {
+        $kaprodi = $this->makeUser('kaprodi');
+
+        $cases = [
+            [\App\Livewire\EvaluasiCpmkManager::class, 'prodi_login'],
+            [\App\Livewire\EvaluasiCpmkManager::class, 'status_kaprodi'],
+            [\App\Livewire\EvaluasiCpmkManager::class, 'status_dekan'],
+            [\App\Livewire\AnalisisCplManager::class, 'prodi_login'],
+            [\App\Livewire\KetercapaianCplManager::class, 'prodi_login'],
+        ];
+
+        foreach ($cases as [$class, $prop]) {
+            $thrown = false;
+            try {
+                Livewire::actingAs($kaprodi)->test($class)->set($prop, 'Prodi Lain');
+            } catch (\Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException) {
+                $thrown = true;
+            }
+            $this->assertTrue($thrown, "$class::\$$prop harus #[Locked]");
+        }
+    }
 }

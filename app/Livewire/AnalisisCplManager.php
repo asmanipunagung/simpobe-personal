@@ -10,6 +10,7 @@ use App\Models\Prodi;
 use App\Models\RelasiCapaian;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class AnalisisCplManager extends Component
@@ -24,6 +25,7 @@ class AnalisisCplManager extends Component
 
     public $kelas = '';
 
+    #[Locked]
     public $prodi_login;
 
     public $kaprodi; // Tambahkan variabel kaprodi
