@@ -69,7 +69,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_placeholder' => 'boolean',
         ];
+    }
+
+    /** Akun placeholder (dosen belum ditautkan ke akun asli): tidak boleh login. */
+    public function isPlaceholder(): bool
+    {
+        return (bool) $this->is_placeholder;
     }
 
     public function isAdmin(): bool

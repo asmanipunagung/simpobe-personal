@@ -53,6 +53,10 @@ class FortifyServiceProvider extends ServiceProvider
                 })
                 ->first();
 
+            if ($user && $user->isPlaceholder()) {
+                return null;
+            }
+
             if ($user && Hash::check((string) $request->input('password'), $user->password)) {
                 return $user;
             }
