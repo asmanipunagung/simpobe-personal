@@ -271,12 +271,15 @@ class PortofolioController extends Controller
         $fakultasName = $prodiModel?->fakultas?->nama_fakultas ?? 'Sains dan Teknologi';
         $kodeFakultas = $prodiModel?->fakultas?->kode_fakultas ?? 'FST';
 
-        // 2. Metadata
+        // 2. Portofolio & Metadata (terikat ke periode portofolio hasil pencarian)
+        $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $kelas, ['details'])
+            ?? abort(404, 'Portofolio untuk periode yang diminta tidak ditemukan.');
+
         $info = DB::table('penilaian_komponens')
             ->where('kode_mk', $kode_mk)
             ->whereIn('prodi', $prodiVariants)
-            ->when($request->filled('tahun_akademik'), fn ($q) => $q->where('tahun_akademik', (string) $request->get('tahun_akademik')))
-            ->when($request->filled('semester'), fn ($q) => $q->where('smt', (string) $request->get('semester')))
+            ->when(filled($portofolio->tahun_akademik), fn ($q) => $q->where('tahun_akademik', (string) $portofolio->tahun_akademik))
+            ->when(filled($portofolio->semester), fn ($q) => $q->where('smt', (string) $portofolio->semester))
             ->first();
 
         $metadata = $info ? [
@@ -318,9 +321,6 @@ class PortofolioController extends Controller
         $metode_penilaians = MetodePenilaian::where('kode_mk', $kode_mk)->whereIn('prodi', $prodiVariants)->orderBy('kode_cpmk', 'asc')->get();
 
         // 5. Mahasiswa & Nilai
-        $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $kelas, ['details'])
-            ?? abort(404, 'Portofolio untuk periode yang diminta tidak ditemukan.');
-
         $listCpmkQuery = RelasiCapaian::where('kode_mk', $kode_mk)
             ->select('kode_cpmk', 'kode_cpl')
             ->distinct()

@@ -602,6 +602,40 @@ class PortofolioTest extends TestCase
             ->assertJsonPath('portofolio', null);
     }
 
+    public function test_download_without_period_params_uses_metadata_from_latest_portofolio(): void
+    {
+        $user = $this->createInformatikaUserWithCourse('IF302');
+
+        DB::table('penilaian_komponens')->insert([
+            [
+                'nim' => '2401', 'kode_mk' => 'IF302', 'prodi' => 'Informatika',
+                'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Lama',
+            ],
+            [
+                'nim' => '2402', 'kode_mk' => 'IF302', 'prodi' => 'Informatika',
+                'tahun_akademik' => '2025/2026', 'smt' => '2', 'dosen1' => 'Dr. Baru',
+            ],
+        ]);
+
+        Portofolio::create([
+            'kode_mk' => 'IF302', 'angkatan' => '2024', 'tahun_akademik' => '2024/2025',
+            'semester' => '1', 'kelas' => 'REG', 'prodi' => 'Informatika',
+        ]);
+        $baru = Portofolio::create([
+            'kode_mk' => 'IF302', 'angkatan' => '2024', 'tahun_akademik' => '2025/2026',
+            'semester' => '2', 'kelas' => 'REG', 'prodi' => 'Informatika',
+        ]);
+
+        $this->actingAs($user);
+
+        $download = $this->get('/portofolio/download/IF302/2024');
+        $download->assertStatus(200);
+        $this->assertSame($baru->id, $download->viewData('portofolio')->id);
+        $this->assertSame('2025/2026', $download->viewData('metadata')['tahun_akademik']);
+        $this->assertSame('2', $download->viewData('metadata')['semester']);
+        $this->assertSame('Dr. Baru', $download->viewData('metadata')['dosen_koordinator']);
+    }
+
     public function test_portofolio_manager_paginates_result_rows_and_keeps_kelas(): void
     {
         $user = $this->createInformatikaUserWithCourse('IF401');
