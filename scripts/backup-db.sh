@@ -36,9 +36,12 @@ OUT_FILE="${BACKUP_DIR}/simpobe_personal_${STAMP}.sql.gz"
 
 # Password dikirim lewat environment (bukan argumen) agar tidak tampil di daftar proses.
 export MYSQL_PWD="${DB_PASSWORD}"
-podman exec -e MYSQL_PWD simpobe-personal-db mariadb-dump \
+if ! podman exec -e MYSQL_PWD simpobe-personal-db mariadb-dump \
     -u"${DB_USERNAME}" \
-    --single-transaction --routines --triggers "${DB_DATABASE}" | gzip -9 > "${OUT_FILE}"
-unset MYSQL_PWD
+    --single-transaction --routines --triggers "${DB_DATABASE}" | gzip -9 > "${OUT_FILE}"; then
+    rm -f "${OUT_FILE}"
+    echo "Error: backup gagal, file keluaran dihapus." >&2
+    exit 1
+fi
 
 echo "Backup tersimpan di: ${OUT_FILE}"
