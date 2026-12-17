@@ -23,11 +23,15 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
             $input['jabatan_struktural'] = $user->profil?->jabatan_struktural;
 
             // Prodi & fakultas menentukan cakupan data (FakultasManager, Evaluasi, dsb.):
-            // non-admin tidak boleh mengubahnya. Pengisian awal hanya bila belum pernah diisi.
+            // non-admin hanya boleh pengisian awal, dan masing-masing dikunci sendiri-sendiri.
             $currentProdi = $user->profil?->prodi;
             if (filled($currentProdi) && $currentProdi !== 'Kosong') {
                 $input['prodi'] = $currentProdi;
-                $input['fakultas'] = $user->profil?->fakultas;
+            }
+
+            $currentFakultas = $user->profil?->fakultas;
+            if (filled($currentFakultas)) {
+                $input['fakultas'] = $currentFakultas;
             }
         }
 
