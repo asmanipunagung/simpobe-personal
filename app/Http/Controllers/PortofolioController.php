@@ -275,6 +275,8 @@ class PortofolioController extends Controller
         $info = DB::table('penilaian_komponens')
             ->where('kode_mk', $kode_mk)
             ->whereIn('prodi', $prodiVariants)
+            ->when($request->filled('tahun_akademik'), fn ($q) => $q->where('tahun_akademik', (string) $request->get('tahun_akademik')))
+            ->when($request->filled('semester'), fn ($q) => $q->where('smt', (string) $request->get('semester')))
             ->first();
 
         $metadata = $info ? [
@@ -316,20 +318,8 @@ class PortofolioController extends Controller
         $metode_penilaians = MetodePenilaian::where('kode_mk', $kode_mk)->whereIn('prodi', $prodiVariants)->orderBy('kode_cpmk', 'asc')->get();
 
         // 5. Mahasiswa & Nilai
-        $portofolio = Portofolio::with('details')
-            ->where('kode_mk', $kode_mk)
-            ->where('angkatan', $angkatan)
-            ->when($kelas, fn ($q) => $q->where(function ($sq) use ($kelas) {
-                $sq->where('kelas', $kelas)->orWhereNull('kelas');
-            }))
-            ->first();
-
-        if (! $portofolio) {
-            $portofolio = Portofolio::with('details')
-                ->where('kode_mk', $kode_mk)
-                ->where('angkatan', $angkatan)
-                ->firstOrFail();
-        }
+        $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $kelas, ['details'])
+            ?? abort(404, 'Portofolio untuk periode yang diminta tidak ditemukan.');
 
         $listCpmkQuery = RelasiCapaian::where('kode_mk', $kode_mk)
             ->select('kode_cpmk', 'kode_cpl')
@@ -607,11 +597,9 @@ class PortofolioController extends Controller
         return response()->json(['success' => true]);
     }
 
-    public function history($kode_mk, $angkatan): JsonResponse
+    public function history(Request $request, $kode_mk, $angkatan): JsonResponse
     {
-        $portofolio = Portofolio::where('kode_mk', $kode_mk)
-            ->where('angkatan', $angkatan)
-            ->first();
+        $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $request->get('kelas'));
 
         if (! $portofolio) {
             return response()->json([
@@ -624,8 +612,7 @@ class PortofolioController extends Controller
         $histories = [];
         if (Schema::hasTable('portofolio_verifikasis')) {
             $histories = DB::table('portofolio_verifikasis')
-                ->where('kode_mk', $kode_mk)
-                ->where('angkatan', $angkatan)
+                ->where('portofolio_id', $portofolio->id)
                 ->orderBy('created_at', 'desc')
                 ->get()
                 ->map(function ($item) {
@@ -648,5 +635,29 @@ class PortofolioController extends Controller
                 'verified_dekan_at' => $portofolio->verified_dekan_at ? Carbon::parse($portofolio->verified_dekan_at)->locale('id')->translatedFormat('d M Y, H:i').' WIB' : null,
             ],
         ]);
+    }
+
+    /**
+     * Cari portofolio sesuai periode. Tahun akademik, semester, dan kelas dari request
+     * membatasi hasil tanpa fallback ke periode lain; tanpa periode, diambil yang terbaru.
+     *
+     * @param  array<int, string>  $with
+     */
+    protected function findPortofolio(Request $request, $kode_mk, $angkatan, ?string $kelas = null, array $with = []): ?Portofolio
+    {
+        $tahun = $request->filled('tahun_akademik') ? (string) $request->get('tahun_akademik') : null;
+        $semester = $request->filled('semester') ? (string) $request->get('semester') : null;
+
+        return Portofolio::with($with)
+            ->where('kode_mk', $kode_mk)
+            ->where('angkatan', $angkatan)
+            ->when($tahun, fn ($q) => $q->where('tahun_akademik', $tahun))
+            ->when($semester, fn ($q) => $q->where('semester', $semester))
+            ->when($kelas, fn ($q) => $q->where(function ($sq) use ($kelas) {
+                $sq->where('kelas', $kelas)->orWhereNull('kelas');
+            }))
+            ->orderByDesc('tahun_akademik')
+            ->orderByDesc('id')
+            ->first();
     }
 }

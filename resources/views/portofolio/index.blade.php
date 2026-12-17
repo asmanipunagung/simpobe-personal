@@ -111,7 +111,7 @@
             <td class="border border-gray-200 px-6 py-4 text-center">
                 <div class="flex items-center justify-center gap-2">
                     @if($dt->hasPortofolio)
-                        <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $dt->kode_mk, 'angkatan' => $dt->angkatan, 'kelas' => $dt->kelas ?? null, 'prodi' => $dt->prodi ?? null])) }}" 
+                        <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $dt->kode_mk, 'angkatan' => $dt->angkatan, 'tahun_akademik' => $dt->tahun_akademik, 'semester' => $dt->semester, 'kelas' => $dt->kelas ?? null, 'prodi' => $dt->prodi ?? null])) }}" 
                            target="_blank"
                            class="inline-flex items-center px-3 py-2 bg-emerald-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-700 shadow-sm transition" title="Download PDF">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -125,7 +125,7 @@
                             </svg>
                         </a>
                         <button type="button" 
-                                onclick="openHistoryModal('{{ $dt->kode_mk }}', '{{ $dt->angkatan }}')" 
+                                onclick="openHistoryModal('{{ $dt->kode_mk }}', '{{ $dt->angkatan }}', @js(['tahun_akademik' => $dt->tahun_akademik, 'semester' => (string) $dt->semester, 'kelas' => $dt->kelas ?? null]))" 
                                 class="inline-flex items-center px-3 py-2 bg-slate-700 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-slate-800 shadow-sm transition" title="Riwayat Verifikasi">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -446,12 +446,13 @@
             window.location.href = url.toString();
         }
 
-        function openHistoryModal(kodeMk, angkatan) {
+        function openHistoryModal(kodeMk, angkatan, period = {}) {
             const container = document.getElementById('history-timeline-container');
             container.innerHTML = '<div class="text-center py-6 text-gray-500 text-sm">Memuat riwayat verifikasi...</div>';
             document.getElementById('historyModal').classList.remove('hidden');
 
-            fetch(`/portofolio/history/${kodeMk}/${angkatan}`)
+            const query = new URLSearchParams(Object.fromEntries(Object.entries(period).filter(([, v]) => v)));
+            fetch(`/portofolio/history/${kodeMk}/${angkatan}?${query.toString()}`)
                 .then(res => res.json())
                 .then(data => {
                     if (!data.success || !data.histories || data.histories.length === 0) {

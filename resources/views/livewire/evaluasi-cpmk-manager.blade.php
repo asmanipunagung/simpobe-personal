@@ -45,7 +45,7 @@
                 </button>
 
                 @if($hasPortofolio)
-                <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $kode_mk, 'angkatan' => $angkatan, 'kelas' => $kelas])) }}"
+                <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $kode_mk, 'angkatan' => $angkatan, 'tahun_akademik' => $metadata['tahun_akademik'] ?? null, 'semester' => $metadata['semester'] ?? null, 'kelas' => $kelas], fn ($v) => $v && $v !== '-')) }}"
                    target="_blank"
                    class="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg transition shadow-sm">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
@@ -169,7 +169,7 @@
         </button>
 
         @if($hasPortofolio)
-        <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $kode_mk, 'angkatan' => $angkatan, 'kelas' => $kelas])) }}" 
+        <a href="{{ route('portofolio.download', array_filter(['kode_mk' => $kode_mk, 'angkatan' => $angkatan, 'tahun_akademik' => $metadata['tahun_akademik'] ?? null, 'semester' => $metadata['semester'] ?? null, 'kelas' => $kelas], fn ($v) => $v && $v !== '-')) }}" 
          target="_blank"
          class="inline-flex items-center px-4 py-2 bg-emerald-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-emerald-700 shadow-sm">
          <svg class="w-4 h-4 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
@@ -832,6 +832,7 @@
     </x-slot>
 
     <x-slot name="footer">
+        <x-input-error for="metadata" class="mr-auto" />
         <x-secondary-button wire:click="$set('confirmingPortofolio', false)" wire:loading.attr="disabled" wire:target="savePortofolio, submitPortofolioRevision">
             Batal
         </x-secondary-button>
