@@ -23,6 +23,8 @@ class PortofolioController extends Controller
 {
     public function index(Request $request)
     {
+        $this->authorize('viewAny', Portofolio::class);
+
         if (Schema::hasTable('portofolios')) {
             Schema::table('portofolios', function (Blueprint $table) {
                 $cols = [
@@ -57,34 +59,67 @@ class PortofolioController extends Controller
             });
         }
 
-        $prodiUser = Auth::user()->profil->prodi ?? null;
+        $user = Auth::user();
+        $prodiUser = $user->profil->prodi ?? null;
         $isApoteker = ($prodiUser === 'Profesi Apoteker');
         $filterTahun = $request->get('tahun');
         $filterKelas = $isApoteker ? $request->get('kelas') : null;
         $filterStatus = $request->get('status');
 
-        $list_tahun = DB::table('penilaian_komponens')
+        $scopePengampu = function ($queryBuilder) use ($user): void {
+            if ($user->isAdmin() || $user->isKaprodiOrSetara()) {
+                return;
+            }
+
+            $queryBuilder->where(function ($q) use ($user): void {
+                // MK yang memang diampu user
+                $q->whereExists(function ($sub) use ($user): void {
+                    $sub->selectRaw('1')
+                        ->from('mk_pengampu')
+                        ->whereColumn('mk_pengampu.kode_mk', 'penilaian_komponens.kode_mk')
+                        ->where('mk_pengampu.user_id', $user->id);
+                })
+                // Legacy: MK tanpa mapping pengampu sama sekali tetap tampil (alur lama)
+                    ->orWhereNotExists(function ($sub): void {
+                        $sub->selectRaw('1')
+                            ->from('mk_pengampu')
+                            ->whereColumn('mk_pengampu.kode_mk', 'penilaian_komponens.kode_mk');
+                    });
+            });
+        };
+
+        $listTahunQuery = DB::table('penilaian_komponens')
             ->join('mata_kuliah', 'mata_kuliah.kode_mk', '=', 'penilaian_komponens.kode_mk')
-            ->where('mata_kuliah.prodi', $prodiUser)
+            ->where('mata_kuliah.prodi', $prodiUser);
+        $scopePengampu($listTahunQuery);
+
+        $list_tahun = $listTahunQuery
             ->distinct()
             ->orderBy('penilaian_komponens.tahun_akademik', 'desc')
             ->pluck('penilaian_komponens.tahun_akademik');
 
-        $list_kelas = $isApoteker ? DB::table('penilaian_komponens')
-            ->join('mata_kuliah', 'mata_kuliah.kode_mk', '=', 'penilaian_komponens.kode_mk')
-            ->join('mahasiswas', 'mahasiswas.nim', '=', 'penilaian_komponens.nim')
-            ->where('mata_kuliah.prodi', $prodiUser)
-            ->whereNotNull('mahasiswas.kelas')
-            ->where('mahasiswas.kelas', '!=', '')
-            ->distinct()
-            ->orderBy('mahasiswas.kelas', 'asc')
-            ->pluck('mahasiswas.kelas') : collect();
+        $list_kelas = collect();
+        if ($isApoteker) {
+            $listKelasQuery = DB::table('penilaian_komponens')
+                ->join('mata_kuliah', 'mata_kuliah.kode_mk', '=', 'penilaian_komponens.kode_mk')
+                ->join('mahasiswas', 'mahasiswas.nim', '=', 'penilaian_komponens.nim')
+                ->where('mata_kuliah.prodi', $prodiUser)
+                ->whereNotNull('mahasiswas.kelas')
+                ->where('mahasiswas.kelas', '!=', '');
+            $scopePengampu($listKelasQuery);
+
+            $list_kelas = $listKelasQuery
+                ->distinct()
+                ->orderBy('mahasiswas.kelas', 'asc')
+                ->pluck('mahasiswas.kelas');
+        }
 
         $query = DB::table('mata_kuliah')
             ->join('penilaian_komponens', 'mata_kuliah.kode_mk', '=', 'penilaian_komponens.kode_mk')
             ->leftJoin('mahasiswas', 'mahasiswas.nim', '=', 'penilaian_komponens.nim')
             ->leftJoin('portofolios', 'portofolios.kode_mk', '=', 'mata_kuliah.kode_mk')
             ->where('mata_kuliah.prodi', $prodiUser);
+        $scopePengampu($query);
 
         if ($filterTahun) {
             $query->where('penilaian_komponens.tahun_akademik', $filterTahun);
@@ -272,8 +307,21 @@ class PortofolioController extends Controller
         $kodeFakultas = $prodiModel?->fakultas?->kode_fakultas ?? 'FST';
 
         // 2. Portofolio & Metadata (terikat ke periode portofolio hasil pencarian)
-        $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $kelas, ['details'])
-            ?? abort(404, 'Portofolio untuk periode yang diminta tidak ditemukan.');
+        $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $kelas, ['details']);
+
+        if ($portofolio) {
+            $this->authorize('view', $portofolio);
+        } else {
+            $this->authorize('viewCourse', [
+                Portofolio::class,
+                (string) $kode_mk,
+                $request->filled('tahun_akademik') ? (string) $request->get('tahun_akademik') : null,
+                $request->filled('semester') ? (string) $request->get('semester') : null,
+                $kelas,
+            ]);
+
+            abort(404, 'Portofolio untuk periode yang diminta tidak ditemukan.');
+        }
 
         $info = DB::table('penilaian_komponens')
             ->where('kode_mk', $kode_mk)
@@ -494,13 +542,7 @@ class PortofolioController extends Controller
 
     public function updateKoordinator(Request $request): JsonResponse
     {
-        $user = Auth::user();
-        if (! $user || (! $user->isAdmin() && ! $user->isKaprodiOrSetara())) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Hanya Kaprodi, Sekprodi, Dekan, atau Admin yang dapat mengubah dosen koordinator.',
-            ], 403);
-        }
+        $this->authorize('updateKoordinator', Portofolio::class);
 
         $request->validate([
             'kode_mk' => 'required',
@@ -508,7 +550,7 @@ class PortofolioController extends Controller
             'dosen_koordinator' => 'nullable|string',
         ]);
 
-        $prodiUser = $user->profil->prodi ?? null;
+        $prodiUser = Auth::user()->profil->prodi ?? null;
 
         DB::table('penilaian_komponens')
             ->where('kode_mk', $request->kode_mk)
@@ -545,16 +587,7 @@ class PortofolioController extends Controller
             return response()->json(['success' => false, 'message' => 'Portofolio belum diisi.'], 404);
         }
 
-        $user = Auth::user();
-        $canPersonalSelfVerify = config('simpobe.personal_mode') && $user->isAdmin();
-        if (! $canPersonalSelfVerify) {
-            if ($request->role === 'kaprodi' && ! $user->isStrictKaprodi()) {
-                return response()->json(['success' => false, 'message' => 'Hanya Kaprodi yang dapat memverifikasi.'], 403);
-            }
-            if ($request->role === 'dekan' && ! $user->isDekan()) {
-                return response()->json(['success' => false, 'message' => 'Hanya Dekan yang dapat memverifikasi.'], 403);
-            }
-        }
+        $this->authorize('verify', [$portofolio, (string) $request->role]);
 
         $now = now();
         $verifierName = Auth::user()->name ?? Auth::user()->profil?->nama ?? Auth::user()->email;
@@ -611,12 +644,22 @@ class PortofolioController extends Controller
         $portofolio = $this->findPortofolio($request, $kode_mk, $angkatan, $request->get('kelas'));
 
         if (! $portofolio) {
+            $this->authorize('viewCourse', [
+                Portofolio::class,
+                (string) $kode_mk,
+                $request->filled('tahun_akademik') ? (string) $request->get('tahun_akademik') : null,
+                $request->filled('semester') ? (string) $request->get('semester') : null,
+                $request->filled('kelas') ? (string) $request->get('kelas') : null,
+            ]);
+
             return response()->json([
                 'success' => true,
                 'histories' => [],
                 'portofolio' => null,
             ]);
         }
+
+        $this->authorize('view', $portofolio);
 
         $histories = [];
         if (Schema::hasTable('portofolio_verifikasis')) {

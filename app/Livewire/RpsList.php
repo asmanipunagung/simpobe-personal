@@ -18,6 +18,7 @@ use App\Models\VisiMisi;
 use App\Services\RpsDocxImporter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
@@ -27,7 +28,7 @@ use Throwable;
 
 class RpsList extends Component
 {
-    use WithFileUploads, WithPagination;
+    use AuthorizesRequests, WithFileUploads, WithPagination;
 
     public string $search = '';
 
@@ -138,7 +139,10 @@ class RpsList extends Component
 
     public function viewDetail(int $id): void
     {
-        $this->selectedRpsId = $id;
+        $rps = Rps::findOrFail($id);
+        $this->authorize('view', $rps);
+
+        $this->selectedRpsId = $rps->id;
         $this->showDetailModal = true;
     }
 
@@ -150,26 +154,17 @@ class RpsList extends Component
 
     public function deleteRps(int $id): void
     {
-        $rps = Rps::find($id);
-        if ($rps) {
-            if (! auth()->user()->canEditOrDeleteRps($rps)) {
-                session()->flash('error', 'Aksi hapus RPS hanya bisa dilakukan oleh admin, dosen koordinator, kaprodi, sekprodi, dan dekan.');
+        $rps = Rps::findOrFail($id);
+        $this->authorize('delete', $rps);
 
-                return;
-            }
-            $rps->delete();
-            session()->flash('message', 'RPS berhasil dihapus.');
-        }
+        $rps->delete();
+        session()->flash('message', 'RPS berhasil dihapus.');
     }
 
     public function showDuplicateForm(int $id): void
     {
-        $rps = Rps::find($id);
-        if (! $rps) {
-            session()->flash('error', 'RPS tidak ditemukan.');
-
-            return;
-        }
+        $rps = Rps::findOrFail($id);
+        $this->authorize('view', $rps);
 
         $this->duplicateSourceId = $id;
         $this->duplicateTahunAjaran = $rps->tahun_ajaran ?: '2025/2026';
@@ -204,6 +199,9 @@ class RpsList extends Component
 
             return;
         }
+
+        $this->authorize('view', $rps);
+        $this->authorize('create', [Rps::class, $this->duplicateKodeMk]);
 
         try {
             DB::transaction(function () use ($rps) {
@@ -247,39 +245,10 @@ class RpsList extends Component
         }
     }
 
-    private function canConfirmRps(Rps $rps): bool
-    {
-        $user = auth()->user();
-        if (! $user) {
-            return false;
-        }
-
-        if ((int) $user->level === 1) {
-            return true;
-        }
-
-        $verifikatInfo = $rps->getVerifikatorInfo();
-        if ($verifikatInfo['role'] === 'dekan') {
-            return $user->isDekan();
-        }
-
-        return $user->isStrictKaprodi() || $user->isDekan();
-    }
-
     public function toggleKonfirmasi(int $id): void
     {
-        $rps = Rps::find($id);
-        if (! $rps) {
-            return;
-        }
-
-        if (! $this->canConfirmRps($rps)) {
-            $verifikatInfo = $rps->getVerifikatorInfo();
-            $label = $verifikatInfo['role'] === 'dekan' ? 'Dekan' : 'Kaprodi';
-            session()->flash('error', "Hanya {$label} yang dapat melakukan konfirmasi RPS ini.");
-
-            return;
-        }
+        $rps = Rps::findOrFail($id);
+        $this->authorize('verify', $rps);
 
         $rps->konfirmasi_kaprodi = ! $rps->konfirmasi_kaprodi;
         $rps->status_konfirmasi = $rps->konfirmasi_kaprodi ? 'Disetujui' : 'Pending';
@@ -299,18 +268,8 @@ class RpsList extends Component
 
     public function openKonfirmasiModal(int $id): void
     {
-        $rps = Rps::find($id);
-        if (! $rps) {
-            return;
-        }
-
-        if (! $this->canConfirmRps($rps)) {
-            $verifikatInfo = $rps->getVerifikatorInfo();
-            $label = $verifikatInfo['role'] === 'dekan' ? 'Dekan' : 'Kaprodi';
-            session()->flash('error', "Hanya {$label} yang dapat melakukan konfirmasi RPS ini.");
-
-            return;
-        }
+        $rps = Rps::findOrFail($id);
+        $this->authorize('verify', $rps);
 
         $this->konfirmasiRpsId = $id;
         $this->konfirmasiStatus = $rps->status_konfirmasi ?: ($rps->konfirmasi_kaprodi ? 'Disetujui' : 'Pending');
@@ -326,18 +285,8 @@ class RpsList extends Component
 
     public function saveKonfirmasi(): void
     {
-        $rps = Rps::find($this->konfirmasiRpsId);
-        if (! $rps) {
-            return;
-        }
-
-        if (! $this->canConfirmRps($rps)) {
-            $verifikatInfo = $rps->getVerifikatorInfo();
-            $label = $verifikatInfo['role'] === 'dekan' ? 'Dekan' : 'Kaprodi';
-            session()->flash('error', "Hanya {$label} yang dapat melakukan konfirmasi RPS ini.");
-
-            return;
-        }
+        $rps = Rps::findOrFail($this->konfirmasiRpsId);
+        $this->authorize('verify', $rps);
 
         $this->validate([
             'konfirmasiStatus' => 'required|in:Pending,Disetujui,Ditolak,Sudah Direvisi',
@@ -365,7 +314,10 @@ class RpsList extends Component
 
     public function openDownloadModal(int $id): void
     {
-        $this->downloadRpsId = $id;
+        $rps = Rps::findOrFail($id);
+        $this->authorize('view', $rps);
+
+        $this->downloadRpsId = $rps->id;
         $this->showDownloadModal = true;
         $this->angkatanList = Mahasiswa::query()
             ->whereNotNull('angkatan')
@@ -394,6 +346,9 @@ class RpsList extends Component
             'downloadAngkatan' => 'required',
         ]);
 
+        $rps = Rps::findOrFail($this->downloadRpsId);
+        $this->authorize('view', $rps);
+
         $this->showDownloadModal = false;
 
         return redirect()->route('rps.excel-nilai-panjang', [
@@ -404,7 +359,10 @@ class RpsList extends Component
 
     public function openHistoryModal(int $rpsId): void
     {
-        $this->historyRps = Rps::with(['reviewLogs.user.profil', 'mataKuliah'])->find($rpsId);
+        $rps = Rps::with(['reviewLogs.user.profil', 'mataKuliah'])->findOrFail($rpsId);
+        $this->authorize('view', $rps);
+
+        $this->historyRps = $rps;
         $this->showHistoryModal = true;
     }
 
@@ -416,7 +374,10 @@ class RpsList extends Component
 
     public function openKelengkapanModal(int $rpsId): void
     {
-        $this->kelengkapanRps = Rps::with(['mataKuliah', 'pengampu'])->findOrFail($rpsId);
+        $rps = Rps::with(['mataKuliah', 'pengampu'])->findOrFail($rpsId);
+        $this->authorize('view', $rps);
+
+        $this->kelengkapanRps = $rps;
         $this->calculateKelengkapan($this->kelengkapanRps);
         $this->showKelengkapanModal = true;
     }
@@ -430,17 +391,15 @@ class RpsList extends Component
 
     public function toggleDistribusiScalsa(): void
     {
-        if ((int) auth()->user()->level !== 1 && ! auth()->user()->isKaprodiOrSetara()) {
-            session()->flash('error', 'Hanya Kaprodi yang dapat mengubah status distribusi SCALSA.');
-
+        if (! $this->kelengkapanRps) {
             return;
         }
 
-        if ($this->kelengkapanRps) {
-            $this->kelengkapanRps->distribusi_scalsa = ! $this->kelengkapanRps->distribusi_scalsa;
-            $this->kelengkapanRps->save();
-            $this->calculateKelengkapan($this->kelengkapanRps);
-        }
+        $this->authorize('toggleDistribusiScalsa', $this->kelengkapanRps);
+
+        $this->kelengkapanRps->distribusi_scalsa = ! $this->kelengkapanRps->distribusi_scalsa;
+        $this->kelengkapanRps->save();
+        $this->calculateKelengkapan($this->kelengkapanRps);
     }
 
     public function calculateKelengkapan(Rps $rps): void
@@ -614,6 +573,10 @@ class RpsList extends Component
             'docxFile.max' => 'Ukuran berkas maksimal 15 MB.',
         ]);
 
+        if ($this->docxKodeMk !== '') {
+            $this->authorize('create', [Rps::class, $this->docxKodeMk]);
+        }
+
         try {
             $rps = $importer->importFromFile(
                 $this->docxFile->getRealPath(),
@@ -687,7 +650,9 @@ class RpsList extends Component
             }
         }
 
-        $query = Rps::with(['mataKuliah', 'koordinator']);
+        $this->authorize('viewAny', Rps::class);
+
+        $query = Rps::with(['mataKuliah', 'koordinator'])->visibleFor(auth()->user());
 
         if (! empty($this->filterTahunAjaran)) {
             $query->where('tahun_ajaran', $this->filterTahunAjaran);
@@ -741,10 +706,11 @@ class RpsList extends Component
                 },
                 'tugas',
                 'ujian.pembuat',
-            ])->find($this->selectedRpsId);
+            ])->visibleFor(auth()->user())->find($this->selectedRpsId);
         }
 
         $listTahunAjaran = Rps::query()
+            ->visibleFor(auth()->user())
             ->whereNotNull('tahun_ajaran')
             ->where('tahun_ajaran', '!=', '')
             ->distinct()
@@ -757,7 +723,7 @@ class RpsList extends Component
             'selectedRps' => $selectedRps,
             'allDosens' => User::validDosen()->get(),
             'singleProdi' => Prodi::current(),
-            'allMataKuliahs' => MataKuliah::all(),
+            'allMataKuliahs' => MataKuliah::visibleFor(auth()->user())->get(),
             'rekapPenelitian' => (clone $rekapQuery)->where('integrasi_penelitian', true)->count(),
             'rekapPkM' => (clone $rekapQuery)->where('integrasi_pkm', true)->count(),
             'rekapBoth' => (clone $rekapQuery)->where('integrasi_penelitian', true)->where('integrasi_pkm', true)->count(),

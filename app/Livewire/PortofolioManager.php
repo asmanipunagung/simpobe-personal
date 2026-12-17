@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Models\Portofolio;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -10,7 +12,7 @@ use Livewire\WithPagination;
 
 class PortofolioManager extends Component
 {
-    use WithPagination;
+    use AuthorizesRequests, WithPagination;
 
     public string $search = '';
 
@@ -30,11 +32,36 @@ class PortofolioManager extends Component
 
     public function render(): View
     {
-        $prodiUser = Auth::user()->profil->prodi ?? null;
+        $this->authorize('viewAny', Portofolio::class);
 
-        $list_tahun = DB::table('penilaian_komponens')
+        $user = Auth::user();
+        $prodiUser = $user->profil->prodi ?? null;
+
+        $scopePengampu = function ($queryBuilder) use ($user): void {
+            if ($user->isAdmin() || $user->isKaprodiOrSetara()) {
+                return;
+            }
+
+            $queryBuilder->where(function ($q) use ($user): void {
+                $q->whereExists(function ($sub) use ($user): void {
+                    $sub->selectRaw('1')
+                        ->from('mk_pengampu')
+                        ->whereColumn('mk_pengampu.kode_mk', 'penilaian_komponens.kode_mk')
+                        ->where('mk_pengampu.user_id', $user->id);
+                })->orWhereNotExists(function ($sub): void {
+                    $sub->selectRaw('1')
+                        ->from('mk_pengampu')
+                        ->whereColumn('mk_pengampu.kode_mk', 'penilaian_komponens.kode_mk');
+                });
+            });
+        };
+
+        $listTahunQuery = DB::table('penilaian_komponens')
             ->join('mata_kuliah', 'mata_kuliah.kode_mk', '=', 'penilaian_komponens.kode_mk')
-            ->where('mata_kuliah.prodi', $prodiUser)
+            ->where('mata_kuliah.prodi', $prodiUser);
+        $scopePengampu($listTahunQuery);
+
+        $list_tahun = $listTahunQuery
             ->distinct()
             ->orderBy('penilaian_komponens.tahun_akademik', 'desc')
             ->pluck('penilaian_komponens.tahun_akademik');
@@ -46,7 +73,10 @@ class PortofolioManager extends Component
                     ->on('portofolios.tahun_akademik', '=', 'penilaian_komponens.tahun_akademik')
                     ->on('portofolios.semester', '=', 'penilaian_komponens.smt');
             })
-            ->where('mata_kuliah.prodi', $prodiUser)
+            ->where('mata_kuliah.prodi', $prodiUser);
+        $scopePengampu($query);
+
+        $query
             ->when($this->filterTahun, fn ($q) => $q->where('penilaian_komponens.tahun_akademik', $this->filterTahun))
             ->when($this->search, function ($q) {
                 $q->where(function ($sub) {

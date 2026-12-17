@@ -2,8 +2,18 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureVisitorPagePassword;
+use App\Livewire\Profile\UpdateProfileInformationForm;
+use App\Models\PenilaianKomponen;
+use App\Models\Portofolio;
+use App\Models\Rps;
+use App\Policies\PenilaianKomponenPolicy;
+use App\Policies\PortofolioPolicy;
+use App\Policies\RpsPolicy;
 use App\Support\OwnerCredentials;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,9 +34,13 @@ class AppServiceProvider extends ServiceProvider
             OwnerCredentials::assertConfigured();
         }
 
-        \Livewire\Livewire::component('profile.update-profile-information-form', \App\Livewire\Profile\UpdateProfileInformationForm::class);
-        \Livewire\Livewire::addPersistentMiddleware([
-            \App\Http\Middleware\EnsureVisitorPagePassword::class,
+        Gate::policy(Rps::class, RpsPolicy::class);
+        Gate::policy(Portofolio::class, PortofolioPolicy::class);
+        Gate::policy(PenilaianKomponen::class, PenilaianKomponenPolicy::class);
+
+        Livewire::component('profile.update-profile-information-form', UpdateProfileInformationForm::class);
+        Livewire::addPersistentMiddleware([
+            EnsureVisitorPagePassword::class,
         ]);
     }
 }

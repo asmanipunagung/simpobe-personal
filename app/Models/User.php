@@ -153,6 +153,10 @@ class User extends Authenticatable
             return true;
         }
 
+        if ($rps->kode_mk && $this->mengampuMataKuliah($rps->kode_mk)) {
+            return true;
+        }
+
         return false;
     }
 

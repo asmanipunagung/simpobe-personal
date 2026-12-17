@@ -228,7 +228,7 @@
                                           @endphp
                                           <div class="flex flex-col items-center justify-center gap-1.5">
                                               <div class="flex items-center justify-center gap-1">
-                                                  @if((int) auth()->user()->level === 1 || auth()->user()->isKaprodiOrSetara())
+                                                  @can('verify', $rps)
                                                       <button type="button" 
                                                               wire:click="openKonfirmasiModal({{ $rps->id }})" 
                                                               class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold border transition-all cursor-pointer {{ $status === 'Disetujui' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/70' : ($status === 'Ditolak' ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/70' : ($status === 'Sudah Direvisi' ? 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100/70' : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100/70')) }}">
@@ -262,7 +262,7 @@
                                                               Pending
                                                           @endif
                                                       </span>
-                                                  @endif
+                                                  @endcan
 
                                                   <button type="button" wire:click="openHistoryModal({{ $rps->id }})" class="p-1 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all cursor-pointer" title="Lihat Riwayat Review">
                                                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>

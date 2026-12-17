@@ -64,6 +64,8 @@ class RpsPdfController extends Controller
             'ujian.pembuat.profil',
         ])->findOrFail($id);
 
+        $this->authorize('view', $rps);
+
         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
         $prodi = Prodi::current();
         $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
@@ -306,6 +308,7 @@ class RpsPdfController extends Controller
     public function downloadOriginalDocx($id)
     {
         $rps = Rps::findOrFail($id);
+        $this->authorize('view', $rps);
 
         if (empty($rps->docx_path) || ! Storage::disk('local')->exists($rps->docx_path)) {
             abort(404, 'Lampiran berkas RPS (.docx) asli tidak ditemukan.');
@@ -327,6 +330,8 @@ class RpsPdfController extends Controller
             'tugas',
             'ujian.pembuat.profil',
         ])->findOrFail($id);
+
+        $this->authorize('view', $rps);
 
         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
         $prodi = Prodi::current();
@@ -516,6 +521,17 @@ class RpsPdfController extends Controller
 
     public function generateMbz($id)
     {
+        $rps = Rps::with([
+            'mataKuliah',
+            'details' => function ($q) {
+                $q->with(['subCpmkModel', 'pengampu'])->orderBy('minggu')->orderBy('pertemuan');
+            },
+            'koordinator.profil',
+            'pengampu.profil',
+        ])->findOrFail($id);
+
+        $this->authorize('view', $rps);
+
         $version = request()->query('version', 'lama');
         $templateFile = ($version === 'baru') ? 'Course Moodle Baru.mbz' : 'Course Moodle Lama.mbz';
         $templatePath = base_path($templateFile);
@@ -541,15 +557,6 @@ class RpsPdfController extends Controller
         if (! $templatePath || ! file_exists($templatePath)) {
             return redirect()->back()->with('error', 'Template Moodle (.mbz) tidak ditemukan. Silakan simpan file "'.$templateFile.'" atau "Course Moodle.mbz" di folder root project ('.$templatePath.').');
         }
-
-        $rps = Rps::with([
-            'mataKuliah',
-            'details' => function ($q) {
-                $q->with(['subCpmkModel', 'pengampu'])->orderBy('minggu')->orderBy('pertemuan');
-            },
-            'koordinator.profil',
-            'pengampu.profil',
-        ])->findOrFail($id);
 
         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
         $prodi = Prodi::current();
@@ -1841,6 +1848,8 @@ class RpsPdfController extends Controller
             },
         ])->findOrFail($id);
 
+        $this->authorize('view', $rps);
+
         $prodi = Prodi::current();
         $prodiName = $prodi?->nama_prodi ?? 'S1 Informatika';
         $prodiKode = $prodi?->kode_prodi ?? 'INF-S1';
@@ -2201,6 +2210,8 @@ class RpsPdfController extends Controller
             'koordinator.profil',
             'pengampu.profil',
         ])->findOrFail($id);
+
+        $this->authorize('view', $rps);
 
         $kurikulumId = $rps->mataKuliah?->kurikulum_id;
         $prodi = Prodi::current();

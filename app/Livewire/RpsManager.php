@@ -18,6 +18,8 @@ use App\Models\RpsUjian;
 use App\Models\SubCpmk;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +37,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class RpsManager extends Component
 {
-    use WithFileUploads;
+    use AuthorizesRequests, WithFileUploads;
 
     public ?int $rpsId = null;
 
@@ -135,9 +137,7 @@ class RpsManager extends Component
     {
         if ($id) {
             $rps = Rps::with(['pengampu', 'details', 'tugas', 'ujian', 'mataKuliah', 'koordinator'])->findOrFail($id);
-            if (! auth()->user()->canEditOrDeleteRps($rps)) {
-                abort(403, 'Aksi edit RPS hanya bisa dilakukan oleh admin, dosen koordinator, kaprodi, sekprodi, dan dekan.');
-            }
+            $this->authorize('update', $rps);
             $this->rpsId = $rps->id;
             $this->kode_mk = $rps->kode_mk;
             $this->koordinator_id = $rps->koordinator_id;
@@ -2134,10 +2134,14 @@ class RpsManager extends Component
             $user = auth()->user();
 
             if ($this->rpsId) {
-                $existingRps = Rps::find($this->rpsId);
-                if ($existingRps && ! $user->canEditOrDeleteRps($existingRps)) {
-                    abort(403, 'Aksi edit RPS hanya bisa dilakukan oleh admin, dosen koordinator, kaprodi, sekprodi, dan dekan.');
+                $existingRps = Rps::findOrFail($this->rpsId);
+                $this->authorize('update', $existingRps);
+
+                if (filled($this->kode_mk) && $existingRps->kode_mk !== $this->kode_mk) {
+                    $this->authorize('create', [Rps::class, (string) $this->kode_mk]);
                 }
+            } elseif (filled($this->kode_mk)) {
+                $this->authorize('create', [Rps::class, (string) $this->kode_mk]);
             }
 
             // Recalculate bobot for each plan based on active methods/techniques
@@ -2217,10 +2221,8 @@ class RpsManager extends Component
                 ];
 
                 if ($this->rpsId) {
-                    $rps = Rps::find($this->rpsId);
-                    if ($rps && ! auth()->user()->isKaprodiOrSetara() && auth()->user()->id !== $rps->koordinator_id) {
-                        abort(403, 'Anda tidak memiliki akses untuk mengedit RPS ini.');
-                    }
+                    $rps = Rps::findOrFail($this->rpsId);
+                    $this->authorize('update', $rps);
                     $rps->update([
                         'kode_mk' => $this->kode_mk,
                         'koordinator_id' => $this->koordinator_id,
@@ -2550,6 +2552,8 @@ class RpsManager extends Component
             session()->flash('message', 'RPS berhasil diperbarui.');
 
             return $savedRps;
+        } catch (AuthorizationException $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (HttpExceptionInterface $e) {
@@ -2576,10 +2580,8 @@ class RpsManager extends Component
             return;
         }
 
-        $rps = Rps::find($this->rpsId);
-        if (! $rps) {
-            return;
-        }
+        $rps = Rps::findOrFail($this->rpsId);
+        $this->authorize('update', $rps);
 
         $this->save(redirect: false);
         $rps->fresh()->markAsRevised(auth()->user());
@@ -2630,7 +2632,7 @@ class RpsManager extends Component
         }
 
         return view('livewire.rps-manager', [
-            'mataKuliahs' => MataKuliah::where(function ($q) {
+            'mataKuliahs' => MataKuliah::visibleFor(auth()->user())->where(function ($q) {
                 $q->where('kode_mk', 'like', '%'.$this->searchMk.'%')
                     ->orWhere('nama_mk', 'like', '%'.$this->searchMk.'%');
             })->take(10)->get(),
