@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\DosenProfil;
-use App\Models\MkPengampu;
 use App\Models\User;
 use App\Services\PengampuResolver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -87,28 +86,6 @@ class PlaceholderDosenP1CTest extends TestCase
         $this->assertFalse($d->fresh()->is_placeholder);
     }
 
-    public function test_grant_offerings_skips_placeholder_and_non_dosen(): void
-    {
-        $real = $this->user('Dosen Nyata', 'dosen');
-        $admin = $this->user('Admin X', 'admin', 1);
-        $p = $this->resolver()->resolve('Dosen Tamu');
-        $owner = $this->user('Pemilik', 'dosen');
-        MkPengampu::create(['user_id' => $owner->id, 'kode_mk' => 'MK1', 'tahun_akademik' => '2026/2027', 'semester' => 'Ganjil', 'kelas' => 'REG']);
-
-        $this->resolver()->grantOfferings('MK1', '2026/2027', [$real->id, $admin->id, $p->id]);
-
-        $this->assertTrue(MkPengampu::where('user_id', $real->id)->where('kode_mk', 'MK1')->exists());
-        $this->assertFalse(MkPengampu::where('user_id', $admin->id)->exists());
-        $this->assertFalse(MkPengampu::where('user_id', $p->id)->exists());
-    }
-
-    public function test_grant_offerings_does_nothing_when_relation_unused(): void
-    {
-        $real = $this->user('Dosen Nyata', 'dosen');
-        $this->resolver()->grantOfferings('MK9', '2026/2027', [$real->id]);
-        $this->assertSame(0, MkPengampu::count());
-    }
-
     private function legacy(string $email = 'dosen_lama_abc123@dosen.local'): User
     {
         $u = $this->user('Dosen Lama', 'dosen', 0, ['email' => $email, 'password' => 'password']);
@@ -158,11 +135,6 @@ class PlaceholderDosenP1CTest extends TestCase
 
         $this->assertFalse($this->resolver()->legitimateDosen()->whereKey($u->id)->exists());
         $this->assertNotSame($u->id, $this->resolver()->resolve('Budi Lama')->id);
-
-        $owner = $this->user('Pemilik', 'dosen');
-        MkPengampu::create(['user_id' => $owner->id, 'kode_mk' => 'MK1', 'tahun_akademik' => '2026/2027', 'semester' => 'Ganjil', 'kelas' => 'REG']);
-        $this->resolver()->grantOfferings('MK1', '2026/2027', [$u->id]);
-        $this->assertFalse(MkPengampu::where('user_id', $u->id)->exists());
     }
 
     public function test_data_migration_flags_dosen_local_accounts_only(): void

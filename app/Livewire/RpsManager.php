@@ -2283,10 +2283,7 @@ class RpsManager extends Component
                 }
                 $userIdsToSync = array_values(array_unique($userIdsToSync));
                 $rps->pengampu()->sync($userIdsToSync);
-                $actor = Auth::user();
-                if ($actor && ($actor->isAdmin() || $actor->isKaprodiOrSetara())) {
-                    app(PengampuResolver::class)->grantOfferings((string) $rps->kode_mk, $rps->tahun_ajaran, $userIdsToSync);
-                }
+                // Pengampu RPS bersifat per MK; hak data per kelas (mk_pengampu) ditetapkan admin/kaprodi atau impor.
                 $this->pengampu_ids = $userIdsToSync;
 
                 foreach ($this->weeklyPlans as $plan) {

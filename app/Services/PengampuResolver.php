@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\DosenProfil;
 use App\Models\Fakultas;
-use App\Models\MkPengampu;
 use App\Models\Prodi;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -112,42 +111,6 @@ class PengampuResolver
         ]);
 
         return $user;
-    }
-
-    /**
-     * Tambahkan pengampu RPS ke offering mk_pengampu yang SUDAH ada untuk MK & tahun tsb
-     * (hanya menambah; tidak membuat offering baru; placeholder tidak pernah diberi hak).
-     *
-     * @param  array<int, int>  $userIds
-     */
-    public function grantOfferings(string $kodeMk, ?string $tahunAkademik, array $userIds): void
-    {
-        if ($kodeMk === '' || ! $tahunAkademik || $userIds === []) {
-            return;
-        }
-
-        $offerings = MkPengampu::query()
-            ->where('kode_mk', $kodeMk)
-            ->where('tahun_akademik', $tahunAkademik)
-            ->select('semester', 'kelas')
-            ->distinct()
-            ->get();
-        if ($offerings->isEmpty()) {
-            return;
-        }
-
-        $eligible = $this->legitimateDosen()->whereIn('id', $userIds)->pluck('id');
-        foreach ($eligible as $userId) {
-            foreach ($offerings as $o) {
-                MkPengampu::firstOrCreate([
-                    'user_id' => $userId,
-                    'kode_mk' => $kodeMk,
-                    'tahun_akademik' => $tahunAkademik,
-                    'semester' => $o->semester,
-                    'kelas' => $o->kelas,
-                ]);
-            }
-        }
     }
 
     /** Ganti password acak & tandai placeholder; tidak mengubah hal lain. */
