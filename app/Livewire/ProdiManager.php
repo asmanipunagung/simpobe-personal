@@ -28,12 +28,9 @@ class ProdiManager extends Component
 
     public $jenjang;
 
-    public bool $isAdmin = false;
-
     public function mount(): void
     {
         $this->authorizeManagement();
-        $this->isAdmin = (int) auth()->user()->level === 1;
     }
 
     private function authorizeManagement(): void
@@ -59,7 +56,7 @@ class ProdiManager extends Component
         $this->validate();
 
         $user = auth()->user();
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             $prodiUser = $user->profil->prodi ?? null;
             $myProdi = Prodi::where('nama_prodi', $prodiUser)->first();
             if (! $myProdi || $this->prodiId != $myProdi->id) {
@@ -104,7 +101,7 @@ class ProdiManager extends Component
     {
         $this->authorizeManagement();
 
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus program studi.');
 
             return;
@@ -117,7 +114,7 @@ class ProdiManager extends Component
     {
         $this->authorizeManagement();
 
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus program studi.');
 
             return;
@@ -141,7 +138,7 @@ class ProdiManager extends Component
         $user = auth()->user();
         $query = Prodi::with('fakultas');
 
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             $prodiUser = $user->profil->prodi ?? null;
             $query->where('nama_prodi', $prodiUser);
         } else {

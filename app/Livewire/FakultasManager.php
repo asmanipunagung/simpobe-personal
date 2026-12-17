@@ -22,12 +22,9 @@ class FakultasManager extends Component
 
     public $kode_fakultas;
 
-    public bool $isAdmin = false;
-
     public function mount(): void
     {
         $this->authorizeManagement();
-        $this->isAdmin = (int) auth()->user()->level === 1;
     }
 
     private function authorizeManagement(): void
@@ -51,7 +48,7 @@ class FakultasManager extends Component
         $this->validate();
 
         $user = auth()->user();
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             $fakultasUser = $user->profil->fakultas ?? null;
             $myFakultas = Fakultas::where('nama_fakultas', $fakultasUser)->first();
             if (! $myFakultas || $this->fakultasId != $myFakultas->id) {
@@ -85,7 +82,7 @@ class FakultasManager extends Component
     {
         $this->authorizeManagement();
 
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus fakultas.');
 
             return;
@@ -98,7 +95,7 @@ class FakultasManager extends Component
     {
         $this->authorizeManagement();
 
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus fakultas.');
 
             return;
@@ -115,7 +112,7 @@ class FakultasManager extends Component
         $user = auth()->user();
         $query = Fakultas::query();
 
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             $fakultasUser = $user->profil->fakultas ?? null;
             $query->where('nama_fakultas', $fakultasUser);
         } else {

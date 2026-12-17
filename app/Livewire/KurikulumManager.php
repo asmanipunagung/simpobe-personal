@@ -21,8 +21,6 @@ class KurikulumManager extends Component
 
     public $deskripsi;
 
-    public bool $isAdmin = false;
-
     public $confirmingItemAddEdit = false;
 
     public $confirmingItemDeletion = false;
@@ -86,11 +84,6 @@ class KurikulumManager extends Component
             'is_aktif' => 'boolean',
             'deskripsi' => 'nullable|string',
         ];
-    }
-
-    public function mount(): void
-    {
-        $this->isAdmin = (int) Auth::user()->level === 1;
     }
 
     public function render(): \Illuminate\View\View
