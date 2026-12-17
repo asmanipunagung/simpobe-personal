@@ -80,6 +80,22 @@ class MkPengampu extends Model
         return $query;
     }
 
+    /**
+     * Semester pada mk_pengampu bertipe term (Ganjil/Genap). Kolom semester di
+     * portofolio/penilaian bisa berisi nomor semester kurikulum ('1'..'8'), yang
+     * bukan term: nilai seperti itu tidak dipakai sebagai pembatas pengampu.
+     */
+    public static function termSemester(?string $semester): ?string
+    {
+        $normalized = strtolower(trim((string) $semester));
+
+        return match ($normalized) {
+            'ganjil' => 'Ganjil',
+            'genap' => 'Genap',
+            default => null,
+        };
+    }
+
     public function scopeKoordinator(Builder $query): Builder
     {
         return $query->where('is_koordinator', true);

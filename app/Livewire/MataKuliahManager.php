@@ -6,6 +6,7 @@ use App\Livewire\Concerns\WithKurikulumFilter;
 use App\Models\MataKuliah;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use OpenSpout\Reader\XLSX\Reader;
@@ -41,6 +42,7 @@ class MataKuliahManager extends Component
 
     public $search = '';
 
+    #[Locked]
     public $prodi;
 
     public $is_pilihan = false;

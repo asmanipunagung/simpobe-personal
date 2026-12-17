@@ -8,6 +8,7 @@ use App\Models\Cpl;
 use App\Models\CplBk;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use OpenSpout\Reader\XLSX\Reader;
@@ -31,6 +32,7 @@ class CplBkManager extends Component
 
     public $search = '';
 
+    #[Locked]
     public $prodi;
 
     public $file_import;

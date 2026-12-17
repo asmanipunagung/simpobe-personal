@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\Krs;
 use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -25,13 +26,22 @@ class KrsManager extends Component
 
     public $tahun_akademik;
 
-    // app/Livewire/KrsManager.php
+    public function mount(): void
+    {
+        $this->authorizeManagement();
+    }
 
-    // app/Livewire/KrsManager.php
+    private function authorizeManagement(): void
+    {
+        $user = Auth::user();
 
-    // app/Livewire/KrsManager.php
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
+    }
+
     public function render()
     {
+        $this->authorizeManagement();
+
         $query = Krs::with(['mahasiswa', 'mataKuliah']);
 
         // Jika ada pencarian
@@ -53,12 +63,15 @@ class KrsManager extends Component
 
     public function confirmKrsAddition()
     {
+        $this->authorizeManagement();
         $this->reset(['pilih_angkatan', 'selected_kode_mk', 'semester', 'tahun_akademik']);
         $this->confirmingKrsAddition = true;
     }
 
     public function saveKrsMassal()
     {
+        $this->authorizeManagement();
+
         $this->validate([
             'pilih_angkatan' => 'required',
             'selected_kode_mk' => 'required|array',

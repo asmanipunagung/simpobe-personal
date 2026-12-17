@@ -10,6 +10,7 @@ use App\Models\Kurikulum;
 use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
 use App\Models\MetodePenilaian;
+use App\Models\MkPengampu;
 use App\Models\Portofolio;
 use App\Models\Prodi;
 use App\Models\RelasiCapaian;
@@ -26,6 +27,18 @@ use Tests\TestCase;
 class EvaluasiCpmkPortofolioTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function attachPengampu(User $user, string $kodeMk, ?string $tahun = null, ?string $semester = null, ?string $kelas = null): void
+    {
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => $kodeMk,
+            'tahun_akademik' => $tahun ?? '2026/2027',
+            'semester' => $semester ?? 'Ganjil',
+            'kelas' => $kelas ?? 'REG',
+            'is_koordinator' => true,
+        ]);
+    }
 
     protected function setUp(): void
     {
@@ -158,6 +171,15 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'sks' => 4,
             'smt' => 1,
             'prodi' => 'profesi apoteker',
+        ]);
+
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'AP1101',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => 'A',
+            'is_koordinator' => true,
         ]);
 
         $cpl1 = Cpl::create([
@@ -320,6 +342,15 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'smt' => 2,
         ]);
 
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'IK2105',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
+        ]);
+
         Cpl::create([
             'kurikulum_id' => $kurikulum->id,
             'kode_cpl' => 'CPL01',
@@ -402,6 +433,15 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'prodi' => 'profesi apoteker',
             'sks' => 3,
             'smt' => 2,
+        ]);
+
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'IK2105',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
         ]);
 
         Cpmk::create(['kode_cpmk' => 'CPMK01', 'deskripsi_cpmk' => 'CPMK 1 Pemrograman Web', 'kurikulum_id' => $kurikulum->id, 'prodi' => 'profesi apoteker']);
@@ -506,6 +546,15 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'smt' => 2,
         ]);
 
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'IK2105',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
+        ]);
+
         Mahasiswa::create([
             'nim' => '2401099',
             'nama' => 'Mhs Auto',
@@ -578,6 +627,47 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'sks' => 3,
             'smt' => 5,
             'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => '5A',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Ganjil',
+            'kelas' => '5A',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Genap',
+            'kelas' => '5A',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Ganjil',
+            'kelas' => '5B',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => '5B',
+            'is_koordinator' => true,
         ]);
 
         Cpmk::create([
@@ -702,6 +792,47 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'sks' => 3,
             'smt' => 5,
             'prodi' => 'S1 Sistem Informasi',
+        ]);
+
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => '5A',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Ganjil',
+            'kelas' => '5A',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Genap',
+            'kelas' => '5A',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Ganjil',
+            'kelas' => '5B',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'SIPT4G17',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => '5B',
+            'is_koordinator' => true,
         ]);
 
         Cpmk::create([

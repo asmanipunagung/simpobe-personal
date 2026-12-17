@@ -19,10 +19,19 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
     {
         $profilId = $user->profil ? $user->profil->id : null;
 
-        if (auth()->check() && (int) auth()->user()->level !== 1) {
+        if (! auth()->check() || ! auth()->user()->isAdmin()) {
             $input['jabatan_struktural'] = $user->profil?->jabatan_struktural;
-            if (($input['prodi'] ?? '') === 'Kosong') {
-                $input['prodi'] = $user->profil?->prodi ?? '';
+
+            // Prodi & fakultas menentukan cakupan data (FakultasManager, Evaluasi, dsb.):
+            // non-admin hanya boleh pengisian awal, dan masing-masing dikunci sendiri-sendiri.
+            $currentProdi = $user->profil?->prodi;
+            if (filled($currentProdi) && $currentProdi !== 'Kosong') {
+                $input['prodi'] = $currentProdi;
+            }
+
+            $currentFakultas = $user->profil?->fakultas;
+            if (filled($currentFakultas)) {
+                $input['fakultas'] = $currentFakultas;
             }
         }
 

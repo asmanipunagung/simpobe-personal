@@ -239,4 +239,33 @@ XML;
             @unlink($docxPath);
         }
     }
+    public function test_docx_import_into_mk_taught_by_others_is_forbidden_even_without_kode_override(): void
+    {
+        Storage::fake('local');
+        config(['simpobe.personal_mode' => false, 'simpobe.legacy_unmapped_mk_visible' => false]);
+
+        MataKuliah::create(['kode_mk' => 'SIPT4G16', 'nama_mk' => 'Audit Sistem Informasi', 'sks' => 3, 'smt' => 5, 'prodi' => 'S1 Sistem Informasi']);
+        $pengampu = User::factory()->create();
+        $dosen = User::factory()->create();
+        foreach ([$pengampu, $dosen] as $u) {
+            $u->forceFill(['role' => 'dosen', 'level' => 0])->save();
+        }
+        \App\Models\MkPengampu::create(['user_id' => $pengampu->id, 'kode_mk' => 'SIPT4G16', 'tahun_akademik' => '2026/2027', 'semester' => 'Ganjil', 'kelas' => 'REG', 'is_koordinator' => true]);
+
+        $docxPath = $this->createSampleRpsDocx();
+        $uploaded = UploadedFile::fake()->createWithContent('RPS_SIPT4G16_x.docx', (string) file_get_contents($docxPath));
+
+        try {
+            Livewire::actingAs($dosen->fresh())
+                ->test(RpsList::class)
+                ->set('docxTahunAjaran', '2026/2027')
+                ->set('docxFile', $uploaded)
+                ->call('importDocxRps')
+                ->assertForbidden();
+
+            $this->assertSame(0, Rps::where('kode_mk', 'SIPT4G16')->count());
+        } finally {
+            @unlink($docxPath);
+        }
+    }
 }

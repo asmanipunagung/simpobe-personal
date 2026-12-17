@@ -6,6 +6,7 @@ use App\Livewire\Concerns\WithKurikulumFilter;
 use App\Models\CplBkMk;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class CplBkMkManager extends Component
@@ -14,6 +15,7 @@ class CplBkMkManager extends Component
 
     public $search = '';
 
+    #[Locked]
     public $prodi;
 
     public function getModelClass(): string

@@ -7,6 +7,7 @@ use App\Models\MataKuliah;
 use App\Models\PenilaianKomponen;
 use App\Services\EdlinkSiakadImportService;
 use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
@@ -18,7 +19,7 @@ use OpenSpout\Writer\XLSX\Writer;
 
 class NilaiManager extends Component
 {
-    use WithFileUploads, WithPagination;
+    use AuthorizesRequests, WithFileUploads, WithPagination;
 
     // Properti Form & Modal
     public $showModal = false;
@@ -150,6 +151,16 @@ class NilaiManager extends Component
 
     public function exportTemplate()
     {
+        if (filled($this->kode_mk)) {
+            $this->authorize('create', [
+                PenilaianKomponen::class,
+                (string) $this->kode_mk,
+                filled($this->tahun_akademik) ? (string) $this->tahun_akademik : null,
+                filled($this->smt) ? (string) $this->smt : null,
+                filled($this->kelas) ? (string) $this->kelas : null,
+            ]);
+        }
+
         $prodiUser = Auth::user()->profil->prodi ?? null;
         if (! $prodiUser) {
             session()->flash('error', 'Prodi tidak ditemukan.');
@@ -248,19 +259,19 @@ class NilaiManager extends Component
 
     public function render()
     {
-        // Mengambil data Prodi, NIK, dan Role dari user yang login
-        $prodiUser = Auth::user()->profil->prodi ?? null;
-        $nikUser = Auth::user()->profil->nik ?? null;
-        $isKaprodi = Auth::user()->isKaprodiOrSetara();
+        $this->authorize('viewAny', PenilaianKomponen::class);
+
+        $user = Auth::user();
+        $isPrivileged = $user->isAdmin() || $user->isKaprodiOrSetara();
         $prodiLogin = $this->getProdiLogin();
 
         // 1. Query Utama: Filter berdasarkan prodi yang login
         $query = PenilaianKomponen::with(['mahasiswa', 'mata_kuliah'])
             ->whereIn('prodi', $prodiLogin);
 
-        // 2. Hak Akses: Jika BUKAN Kaprodi, batasi hanya data milik NIK-nya sendiri
-        $query->when(! $isKaprodi, function ($q) use ($nikUser) {
-            $q->where('nik', $nikUser);
+        // 2. Hak Akses: Jika bukan Admin/Kaprodi/Sekprodi/Dekan, batasi hanya MK yang diampu
+        $query->when(! $isPrivileged, function ($q) use ($user) {
+            $q->diampuOleh($user);
         });
 
         // 3. Logika Pencarian (Grouping) agar filter hak akses tidak bocor
@@ -288,18 +299,16 @@ class NilaiManager extends Component
 
         return view('livewire.nilai-manager', [
             'data_nilai' => $data_nilai,
-            'daftar_mk' => MataKuliah::whereIn('prodi', $prodiLogin)->get(),
+            'daftar_mk' => MataKuliah::visibleFor($user)->whereIn('prodi', $prodiLogin)->get(),
 
-            // List Tahun: Kaprodi melihat semua tahun di prodi, Dosen hanya melihat tahun yang mereka input
             'list_tahun' => PenilaianKomponen::whereIn('prodi', $prodiLogin)
-                ->when(! $isKaprodi, fn ($q) => $q->where('nik', $nikUser))
+                ->when(! $isPrivileged, fn ($q) => $q->diampuOleh($user))
                 ->distinct()
                 ->orderBy('tahun_akademik', 'desc')
                 ->pluck('tahun_akademik'),
 
-            // List Dosen: Kaprodi melihat semua dosen di prodi, Dosen hanya melihat namanya sendiri
             'list_dosen_pernah_input' => PenilaianKomponen::whereIn('prodi', $prodiLogin)
-                ->when(! $isKaprodi, fn ($q) => $q->where('nik', $nikUser))
+                ->when(! $isPrivileged, fn ($q) => $q->diampuOleh($user))
                 ->distinct()
                 ->whereNotNull('dosen1')
                 ->where('dosen1', '!=', '')
@@ -334,6 +343,8 @@ class NilaiManager extends Component
         $data = PenilaianKomponen::whereHas('mahasiswa', function ($q) use ($prodiLogin) {
             $q->whereIn('prodi', $prodiLogin);
         })->with('mahasiswa', 'mata_kuliah')->findOrFail($id);
+
+        $this->authorize('update', $data);
 
         $this->selected_id = $id;
         $this->nim_edit = $data->nim;
@@ -373,22 +384,22 @@ class NilaiManager extends Component
         $prodiLogin = $this->getProdiLogin();
         $data = PenilaianKomponen::whereHas('mahasiswa', function ($q) use ($prodiLogin) {
             $q->whereIn('prodi', $prodiLogin);
-        })->find($this->selected_id);
+        })->findOrFail($this->selected_id);
 
-        if ($data) {
-            $data->update([
-                'nilai_mbkm' => $this->nilai_mbkm ?? 0,
-                'kehadiran' => $this->kehadiran,
-                'tugas' => $this->tugas,
-                'kuiz' => $this->kuiz,
-                'uts' => $this->uts,
-                'uas' => $this->uas,
-                'praktik' => $this->praktik ?? 0,
-                'nilai_akhir' => $this->nilai_akhir,
-                'nilai_huruf' => $this->nilai_huruf,
-            ]);
-            session()->flash('message', 'Nilai berhasil diperbarui!');
-        }
+        $this->authorize('update', $data);
+
+        $data->update([
+            'nilai_mbkm' => $this->nilai_mbkm ?? 0,
+            'kehadiran' => $this->kehadiran,
+            'tugas' => $this->tugas,
+            'kuiz' => $this->kuiz,
+            'uts' => $this->uts,
+            'uas' => $this->uas,
+            'praktik' => $this->praktik ?? 0,
+            'nilai_akhir' => $this->nilai_akhir,
+            'nilai_huruf' => $this->nilai_huruf,
+        ]);
+        session()->flash('message', 'Nilai berhasil diperbarui!');
         $this->closeModal();
     }
 
@@ -412,6 +423,14 @@ class NilaiManager extends Component
             'kode_mk' => 'required',
             'tahun_akademik' => 'required',
             'smt' => 'required',
+        ]);
+
+        $this->authorize('create', [
+            PenilaianKomponen::class,
+            (string) $this->kode_mk,
+            (string) $this->tahun_akademik,
+            (string) $this->smt,
+            filled($this->kelas) ? (string) $this->kelas : null,
         ]);
 
         $prodiUser = Auth::user()->profil->prodi ?? null;
@@ -750,12 +769,12 @@ class NilaiManager extends Component
         $prodiLogin = $this->getProdiLogin();
         $data = PenilaianKomponen::whereHas('mahasiswa', function ($q) use ($prodiLogin) {
             $q->whereIn('prodi', $prodiLogin);
-        })->find($id);
+        })->findOrFail($id);
 
-        if ($data) {
-            $data->delete();
-            session()->flash('message', 'Data berhasil dihapus.');
-        }
+        $this->authorize('delete', $data);
+
+        $data->delete();
+        session()->flash('message', 'Data berhasil dihapus.');
     }
 
     private function parseDecimalValue(mixed $val): float
@@ -789,13 +808,13 @@ class NilaiManager extends Component
     public function getVisibleIds(): array
     {
         $prodiLogin = $this->getProdiLogin();
-        $isKaprodi = Auth::user()->isKaprodiOrSetara();
-        $nikUser = Auth::user()->profil->nik ?? null;
+        $user = Auth::user();
+        $isPrivileged = $user->isAdmin() || $user->isKaprodiOrSetara();
 
         $query = PenilaianKomponen::whereIn('prodi', $prodiLogin);
 
-        $query->when(! $isKaprodi, function ($q) use ($nikUser) {
-            $q->where('nik', $nikUser);
+        $query->when(! $isPrivileged, function ($q) use ($user) {
+            $q->diampuOleh($user);
         });
 
         if (! empty($this->search)) {
@@ -840,14 +859,22 @@ class NilaiManager extends Component
     {
         if (! empty($this->selectedIds)) {
             $prodiLogin = $this->getProdiLogin();
-            $isKaprodi = Auth::user()->isKaprodiOrSetara();
-            $nikUser = Auth::user()->profil->nik ?? null;
+            $user = Auth::user();
+            $isPrivileged = $user->isAdmin() || $user->isKaprodiOrSetara();
+
+            $records = PenilaianKomponen::whereIn('prodi', $prodiLogin)
+                ->whereIn('id', $this->selectedIds)
+                ->get();
+
+            foreach ($records as $record) {
+                $this->authorize('delete', $record);
+            }
 
             $query = PenilaianKomponen::whereIn('prodi', $prodiLogin)
                 ->whereIn('id', $this->selectedIds);
 
-            $query->when(! $isKaprodi, function ($q) use ($nikUser) {
-                $q->where('nik', $nikUser);
+            $query->when(! $isPrivileged, function ($q) use ($user) {
+                $q->diampuOleh($user);
             });
 
             $deletedCount = $query->delete();

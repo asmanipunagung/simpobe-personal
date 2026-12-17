@@ -22,11 +22,16 @@ class FakultasManager extends Component
 
     public $kode_fakultas;
 
-    public bool $isAdmin = false;
-
     public function mount(): void
     {
-        $this->isAdmin = (int) auth()->user()->level === 1;
+        $this->authorizeManagement();
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 
     protected function rules()
@@ -39,10 +44,11 @@ class FakultasManager extends Component
 
     public function saveFakultas()
     {
+        $this->authorizeManagement();
         $this->validate();
 
         $user = auth()->user();
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             $fakultasUser = $user->profil->fakultas ?? null;
             $myFakultas = Fakultas::where('nama_fakultas', $fakultasUser)->first();
             if (! $myFakultas || $this->fakultasId != $myFakultas->id) {
@@ -65,6 +71,7 @@ class FakultasManager extends Component
 
     public function editFakultas(Fakultas $fakultas)
     {
+        $this->authorizeManagement();
         $this->fakultasId = $fakultas->id;
         $this->nama_fakultas = $fakultas->nama_fakultas;
         $this->kode_fakultas = $fakultas->kode_fakultas;
@@ -73,7 +80,9 @@ class FakultasManager extends Component
 
     public function confirmFakultasDeletion($id)
     {
-        if (! $this->isAdmin) {
+        $this->authorizeManagement();
+
+        if (! auth()->user()->isAdmin()) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus fakultas.');
 
             return;
@@ -84,7 +93,9 @@ class FakultasManager extends Component
 
     public function deleteFakultas()
     {
-        if (! $this->isAdmin) {
+        $this->authorizeManagement();
+
+        if (! auth()->user()->isAdmin()) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus fakultas.');
 
             return;
@@ -96,10 +107,12 @@ class FakultasManager extends Component
 
     public function render()
     {
+        $this->authorizeManagement();
+
         $user = auth()->user();
         $query = Fakultas::query();
 
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             $fakultasUser = $user->profil->fakultas ?? null;
             $query->where('nama_fakultas', $fakultasUser);
         } else {

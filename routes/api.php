@@ -79,8 +79,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Endpoint GET DosenProfil (Anisya)
     Route::get('/dosen-profil', function () {
-        return DosenProfil::all();
-    });
+        // NIK = data pribadi; tidak pernah dikirim lewat API.
+        return DosenProfil::all()->makeHidden(['nik']);
+    })->middleware('role:admin,kaprodi_or_setara');
     // Link: https://simpobe.uhb.ac.id/api/dosen-profil
 
     // Endpoint GET Mata Kuliah (Humam)
@@ -104,7 +105,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Endpoint GET Mahasiswa (ADWIN)
     Route::get('/mahasiswa', function () {
         return Mahasiswa::all();
-    });
+    })->middleware('role:admin,kaprodi_or_setara');
     // Link: https://simpobe.uhb.ac.id/api/mahasiswa
 
     // Endpoint GET Profil Lulusan (Putra)

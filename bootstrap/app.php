@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\EnforcePersonalModeAccess;
+use App\Http\Middleware\EnsureNotPlaceholder;
+use App\Http\Middleware\EnsureUserRole;
 use App\Http\Middleware\EnsureVisitorPagePassword;
 use App\Http\Middleware\TrackUserAccess;
 use Illuminate\Foundation\Application;
@@ -16,12 +18,14 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->web(append: [
+            EnsureNotPlaceholder::class,
             EnforcePersonalModeAccess::class,
             TrackUserAccess::class,
         ]);
 
         $middleware->alias([
             'visitor.password' => EnsureVisitorPagePassword::class,
+            'role' => EnsureUserRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

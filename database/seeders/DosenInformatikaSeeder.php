@@ -148,12 +148,14 @@ class DosenInformatikaSeeder extends Seeder
                 ['email' => $dosen['email']],
                 [
                     'name' => $dosen['name'],
-                    'email_verified_at' => now(),
                     'password' => $password,
-                    'role' => $dosen['role'],
-                    'level' => $dosen['level'],
                 ]
             );
+            $user->forceFill([
+                'email_verified_at' => $user->email_verified_at ?? now(),
+                'role' => $dosen['role'],
+                'level' => $dosen['level'],
+            ])->save();
 
             DosenProfil::updateOrCreate(
                 ['user_id' => $user->id],

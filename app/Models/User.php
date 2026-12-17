@@ -35,8 +35,6 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',
-        'level',
     ];
 
     /**
@@ -71,17 +69,29 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_placeholder' => 'boolean',
         ];
+    }
+
+    /** Akun placeholder (dosen belum ditautkan ke akun asli): tidak boleh login. */
+    public function isPlaceholder(): bool
+    {
+        return (bool) $this->is_placeholder;
+    }
+
+    public function isAdmin(): bool
+    {
+        return (int) $this->level === 1;
     }
 
     public function isKaprodiOrSetara(): bool
     {
-        return in_array(strtolower($this->role ?? ''), ['kaprodi', 'dekan', 'sekprodi']);
+        return $this->isStrictKaprodi() || $this->isSekprodi() || $this->isDekan();
     }
 
     public function isKaprodi(): bool
     {
-        return in_array(strtolower($this->role ?? ''), ['kaprodi', 'dekan', 'sekprodi']);
+        return $this->isKaprodiOrSetara();
     }
 
     public function isStrictKaprodi(): bool
@@ -101,7 +111,9 @@ class User extends Authenticatable
             return false;
         }
 
-        return str_contains($jabatan, 'kaprodi') || str_contains($jabatan, 'ketua prodi');
+        return str_contains($jabatan, 'kaprodi')
+            || str_contains($jabatan, 'ketua prodi')
+            || str_contains($jabatan, 'ketua program studi');
     }
 
     public function isSekprodi(): bool
@@ -145,6 +157,10 @@ class User extends Authenticatable
         }
 
         if ($rps->pengampu()->where('users.id', $this->id)->exists()) {
+            return true;
+        }
+
+        if ($rps->kode_mk && $this->mengampuMataKuliah($rps->kode_mk)) {
             return true;
         }
 

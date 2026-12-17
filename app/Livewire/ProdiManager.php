@@ -28,11 +28,16 @@ class ProdiManager extends Component
 
     public $jenjang;
 
-    public bool $isAdmin = false;
-
     public function mount(): void
     {
-        $this->isAdmin = (int) auth()->user()->level === 1;
+        $this->authorizeManagement();
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 
     protected function rules()
@@ -47,10 +52,11 @@ class ProdiManager extends Component
 
     public function saveProdi()
     {
+        $this->authorizeManagement();
         $this->validate();
 
         $user = auth()->user();
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             $prodiUser = $user->profil->prodi ?? null;
             $myProdi = Prodi::where('nama_prodi', $prodiUser)->first();
             if (! $myProdi || $this->prodiId != $myProdi->id) {
@@ -81,6 +87,7 @@ class ProdiManager extends Component
 
     public function editProdi(Prodi $prodi)
     {
+        $this->authorizeManagement();
         $this->prodiId = $prodi->id;
         $this->fakultas_id = $prodi->fakultas_id;
         $this->nama_prodi = $prodi->nama_prodi;
@@ -92,7 +99,9 @@ class ProdiManager extends Component
     // --- METODE YANG TADI HILANG ---
     public function confirmProdiDeletion($id)
     {
-        if (! $this->isAdmin) {
+        $this->authorizeManagement();
+
+        if (! auth()->user()->isAdmin()) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus program studi.');
 
             return;
@@ -103,7 +112,9 @@ class ProdiManager extends Component
 
     public function deleteProdi()
     {
-        if (! $this->isAdmin) {
+        $this->authorizeManagement();
+
+        if (! auth()->user()->isAdmin()) {
             session()->flash('error', 'Anda tidak diizinkan untuk menghapus program studi.');
 
             return;
@@ -122,10 +133,12 @@ class ProdiManager extends Component
 
     public function render()
     {
+        $this->authorizeManagement();
+
         $user = auth()->user();
         $query = Prodi::with('fakultas');
 
-        if (! $this->isAdmin) {
+        if (! auth()->user()->isAdmin()) {
             $prodiUser = $user->profil->prodi ?? null;
             $query->where('nama_prodi', $prodiUser);
         } else {

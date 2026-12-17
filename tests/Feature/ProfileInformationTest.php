@@ -165,4 +165,95 @@ class ProfileInformationTest extends TestCase
 
         $this->assertEquals('S1 Farmasi', $user->fresh()->profil->prodi);
     }
+    private function submitProfile(User $user, string $prodi, string $fakultas): void
+    {
+        $this->actingAs($user);
+
+        Livewire::test(UpdateProfileInformationForm::class)
+            ->set('state', [
+                'name' => 'Test Name',
+                'email' => $user->email,
+                'nik' => '123456',
+                'fakultas' => $fakultas,
+                'prodi' => $prodi,
+                'jabatan_fungsional' => 'Asisten Ahli',
+                'jabatan_struktural' => 'Dosen',
+            ])
+            ->call('updateProfileInformation');
+    }
+
+    public function test_non_admin_cannot_change_prodi_or_fakultas(): void
+    {
+        $user = User::factory()->create(['level' => 0]);
+        $user->profil()->create([
+            'nik' => '123456', 'fakultas' => 'Fakultas Teknik', 'prodi' => 'Informatika',
+            'jabatan_fungsional' => 'Asisten Ahli', 'jabatan_struktural' => 'Dosen',
+        ]);
+
+        $this->submitProfile($user, 'S1 Farmasi', 'Fakultas Farmasi');
+
+        $profil = $user->fresh()->profil;
+        $this->assertSame('Informatika', $profil->prodi);
+        $this->assertSame('Fakultas Teknik', $profil->fakultas);
+    }
+
+    public function test_admin_can_change_prodi(): void
+    {
+        $user = User::factory()->create(['level' => 1]);
+        $user->profil()->create([
+            'nik' => '123456', 'fakultas' => 'Fakultas Teknik', 'prodi' => 'Informatika',
+            'jabatan_fungsional' => 'Asisten Ahli', 'jabatan_struktural' => 'Dosen',
+        ]);
+
+        $this->submitProfile($user, 'S1 Farmasi', 'Fakultas Farmasi');
+
+        $this->assertSame('S1 Farmasi', $user->fresh()->profil->prodi);
+    }
+
+    public function test_dekan_with_empty_prodi_cannot_change_filled_fakultas(): void
+    {
+        $user = User::factory()->create(['level' => 0]);
+        $user->profil()->create([
+            'nik' => '123456', 'fakultas' => 'Fakultas Teknik', 'prodi' => 'Kosong',
+            'jabatan_fungsional' => 'Asisten Ahli', 'jabatan_struktural' => 'Dekan',
+        ]);
+
+        $this->submitProfile($user, 'Informatika', 'Fakultas Farmasi');
+
+        $profil = $user->fresh()->profil;
+        $this->assertSame('Fakultas Teknik', $profil->fakultas);
+        $this->assertSame('Informatika', $profil->prodi);
+    }
+
+    public function test_non_admin_can_fill_empty_fakultas_once(): void
+    {
+        $user = User::factory()->create(['level' => 0]);
+        $user->profil()->create([
+            'nik' => '123456', 'fakultas' => '', 'prodi' => 'Kosong',
+            'jabatan_fungsional' => 'Asisten Ahli', 'jabatan_struktural' => 'Dosen',
+        ]);
+
+        $this->submitProfile($user, 'Informatika', 'Fakultas Teknik');
+        $profil = $user->fresh()->profil;
+        $this->assertSame('Fakultas Teknik', $profil->fakultas);
+        $this->assertSame('Informatika', $profil->prodi);
+
+        $this->submitProfile($user->fresh(), 'S1 Farmasi', 'Fakultas Farmasi');
+        $profil = $user->fresh()->profil;
+        $this->assertSame('Fakultas Teknik', $profil->fakultas);
+        $this->assertSame('Informatika', $profil->prodi);
+    }
+
+    public function test_admin_can_still_change_fakultas_freely(): void
+    {
+        $user = User::factory()->create(['level' => 1]);
+        $user->profil()->create([
+            'nik' => '123456', 'fakultas' => 'Fakultas Teknik', 'prodi' => 'Informatika',
+            'jabatan_fungsional' => 'Asisten Ahli', 'jabatan_struktural' => 'Dosen',
+        ]);
+
+        $this->submitProfile($user, 'S1 Farmasi', 'Fakultas Farmasi');
+
+        $this->assertSame('Fakultas Farmasi', $user->fresh()->profil->fakultas);
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -66,6 +67,19 @@ class Rps extends Model
     public function mkPengampu(): HasMany
     {
         return $this->hasMany(MkPengampu::class, 'kode_mk', 'kode_mk');
+    }
+
+    public function scopeVisibleFor(Builder $query, User $user): Builder
+    {
+        if ($user->isAdmin() || $user->isKaprodiOrSetara()) {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($user): void {
+            $q->where('koordinator_id', $user->id)
+                ->orWhereHas('pengampu', fn (Builder $p) => $p->where('users.id', $user->id))
+                ->orWhereHas('mkPengampu', fn (Builder $mp) => $mp->where('user_id', $user->id));
+        });
     }
 
     public function details(): HasMany

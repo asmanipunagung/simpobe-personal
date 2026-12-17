@@ -9,6 +9,7 @@ use App\Models\MetodePenilaian;
 use App\Models\SubCpmk;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use OpenSpout\Reader\XLSX\Reader;
@@ -52,6 +53,7 @@ class MetodePenilaianManager extends Component
 
     public $search = '';
 
+    #[Locked]
     public $prodi;
 
     protected $rules = [

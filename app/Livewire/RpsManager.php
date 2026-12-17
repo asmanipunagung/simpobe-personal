@@ -2,9 +2,11 @@
 
 namespace App\Livewire;
 
-use App\Models\Fakultas;
+use App\Models\BahanKajian;
+use App\Models\BkMk;
 use App\Models\Kurikulum;
 use App\Models\MataKuliah;
+use App\Models\MetodePenilaian;
 use App\Models\Prodi;
 use App\Models\RelasiCapaian;
 use App\Models\Rps;
@@ -13,9 +15,15 @@ use App\Models\RpsTugas;
 use App\Models\RpsUjian;
 use App\Models\SubCpmk;
 use App\Models\User;
+use App\Services\PengampuResolver;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use OpenSpout\Common\Entity\Row;
@@ -24,10 +32,11 @@ use OpenSpout\Common\Entity\Style\Color;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Writer\XLSX\Writer;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class RpsManager extends Component
 {
-    use WithFileUploads;
+    use AuthorizesRequests, WithFileUploads;
 
     public ?int $rpsId = null;
 
@@ -127,9 +136,7 @@ class RpsManager extends Component
     {
         if ($id) {
             $rps = Rps::with(['pengampu', 'details', 'tugas', 'ujian', 'mataKuliah', 'koordinator'])->findOrFail($id);
-            if (! auth()->user()->canEditOrDeleteRps($rps)) {
-                abort(403, 'Aksi edit RPS hanya bisa dilakukan oleh admin, dosen koordinator, kaprodi, sekprodi, dan dekan.');
-            }
+            $this->authorize('update', $rps);
             $this->rpsId = $rps->id;
             $this->kode_mk = $rps->kode_mk;
             $this->koordinator_id = $rps->koordinator_id;
@@ -886,7 +893,7 @@ class RpsManager extends Component
         $kurikulumId = $kurikulum?->id;
 
         // Fetch all MetodePenilaian for the course and active curriculum
-        $metodePenilaians = \App\Models\MetodePenilaian::where('kode_mk', $this->kode_mk)
+        $metodePenilaians = MetodePenilaian::where('kode_mk', $this->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->get()
             ->keyBy('kode_sub_cpmk');
@@ -1807,7 +1814,7 @@ class RpsManager extends Component
         }
 
         // 2. Check if BkMk mappings exist for this kode_mk OR prodi uses BK (Ners/Keperawatan)
-        $bkMkQuery = \App\Models\BkMk::where('kode_mk', $this->kode_mk);
+        $bkMkQuery = BkMk::where('kode_mk', $this->kode_mk);
         if ($kurikulumId) {
             $bkMkQuery->where('kurikulum_id', $kurikulumId);
         }
@@ -1816,19 +1823,19 @@ class RpsManager extends Component
         if ($bkMks->isNotEmpty() || $isBkProdi) {
             $bks = [];
             foreach ($bkMks as $item) {
-                $bkModel = \App\Models\BahanKajian::where('kode_bk', $item->kode_bk)
+                $bkModel = BahanKajian::where('kode_bk', $item->kode_bk)
                     ->when($prodi, fn ($q) => $q->where('prodi', $prodi))
                     ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                     ->first();
 
                 if (! $bkModel) {
-                    $bkModel = \App\Models\BahanKajian::where('kode_bk', $item->kode_bk)
+                    $bkModel = BahanKajian::where('kode_bk', $item->kode_bk)
                         ->when($prodi, fn ($q) => $q->where('prodi', $prodi))
                         ->first();
                 }
 
                 if (! $bkModel) {
-                    $bkModel = \App\Models\BahanKajian::where('kode_bk', $item->kode_bk)->first();
+                    $bkModel = BahanKajian::where('kode_bk', $item->kode_bk)->first();
                 }
 
                 if ($bkModel && ! empty(trim((string) $bkModel->bahan_kajian))) {
@@ -1856,7 +1863,7 @@ class RpsManager extends Component
             }
 
             if (empty($bks) && $prodi) {
-                $bks = \App\Models\BahanKajian::where('prodi', $prodi)
+                $bks = BahanKajian::where('prodi', $prodi)
                     ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                     ->pluck('bahan_kajian')
                     ->filter()
@@ -1974,7 +1981,7 @@ class RpsManager extends Component
         $this->searchUasPembuat[$index] = $name;
     }
 
-    public function getPengampuFromPlans(): \Illuminate\Support\Collection
+    public function getPengampuFromPlans(): Collection
     {
         $dosenIds = collect($this->weeklyPlans)->pluck('pengampu_id')->filter()->unique()->toArray();
         if (empty($dosenIds)) {
@@ -2126,10 +2133,14 @@ class RpsManager extends Component
             $user = auth()->user();
 
             if ($this->rpsId) {
-                $existingRps = Rps::find($this->rpsId);
-                if ($existingRps && ! $user->canEditOrDeleteRps($existingRps)) {
-                    abort(403, 'Aksi edit RPS hanya bisa dilakukan oleh admin, dosen koordinator, kaprodi, sekprodi, dan dekan.');
+                $existingRps = Rps::findOrFail($this->rpsId);
+                $this->authorize('update', $existingRps);
+
+                if (filled($this->kode_mk) && $existingRps->kode_mk !== $this->kode_mk) {
+                    $this->authorize('create', [Rps::class, (string) $this->kode_mk]);
                 }
+            } elseif (filled($this->kode_mk)) {
+                $this->authorize('create', [Rps::class, (string) $this->kode_mk]);
             }
 
             // Recalculate bobot for each plan based on active methods/techniques
@@ -2209,10 +2220,8 @@ class RpsManager extends Component
                 ];
 
                 if ($this->rpsId) {
-                    $rps = Rps::find($this->rpsId);
-                    if ($rps && ! auth()->user()->isKaprodiOrSetara() && auth()->user()->id !== $rps->koordinator_id) {
-                        abort(403, 'Anda tidak memiliki akses untuk mengedit RPS ini.');
-                    }
+                    $rps = Rps::findOrFail($this->rpsId);
+                    $this->authorize('update', $rps);
                     $rps->update([
                         'kode_mk' => $this->kode_mk,
                         'koordinator_id' => $this->koordinator_id,
@@ -2267,30 +2276,14 @@ class RpsManager extends Component
                         $userIdsToSync[] = (int) $pId;
                     } elseif (is_string($pId) && trim($pId) !== '') {
                         $name = trim($pId);
-                        $user = User::where('name', $name)->first();
-                        if (! $user) {
-                            $slug = \Illuminate\Support\Str::slug($name);
-                            $hash = substr(md5($name), 0, 6);
-                            $user = User::create([
-                                'name' => $name,
-                                'email' => "dosen_{$slug}_{$hash}@dosen.local",
-                                'password' => bcrypt('password'),
-                                'role' => 'dosen',
-                                'level' => 0,
-                            ]);
-                            \App\Models\DosenProfil::create([
-                                'user_id' => $user->id,
-                                'nik' => 'DOSEN_'.$user->id.'_'.rand(100, 999),
-                                'prodi' => Prodi::currentName(),
-                                'fakultas' => Fakultas::currentName(),
-                            ]);
-                        }
+                        $user = app(PengampuResolver::class)->resolve($name);
                         $userIdsToSync[] = $user->id;
                         $mapManualToUserId[$name] = $user->id;
                     }
                 }
                 $userIdsToSync = array_values(array_unique($userIdsToSync));
                 $rps->pengampu()->sync($userIdsToSync);
+                // Pengampu RPS bersifat per MK; hak data per kelas (mk_pengampu) ditetapkan admin/kaprodi atau impor.
                 $this->pengampu_ids = $userIdsToSync;
 
                 foreach ($this->weeklyPlans as $plan) {
@@ -2540,9 +2533,11 @@ class RpsManager extends Component
             session()->flash('message', 'RPS berhasil diperbarui.');
 
             return $savedRps;
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (AuthorizationException $e) {
             throw $e;
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (HttpExceptionInterface $e) {
             throw $e;
         } catch (\Throwable $e) {
             $this->addError('general', 'Gagal menyimpan RPS: '.$e->getMessage());
@@ -2566,10 +2561,8 @@ class RpsManager extends Component
             return;
         }
 
-        $rps = Rps::find($this->rpsId);
-        if (! $rps) {
-            return;
-        }
+        $rps = Rps::findOrFail($this->rpsId);
+        $this->authorize('update', $rps);
 
         $this->save(redirect: false);
         $rps->fresh()->markAsRevised(auth()->user());
@@ -2620,7 +2613,7 @@ class RpsManager extends Component
         }
 
         return view('livewire.rps-manager', [
-            'mataKuliahs' => MataKuliah::where(function ($q) {
+            'mataKuliahs' => MataKuliah::visibleFor(auth()->user())->where(function ($q) {
                 $q->where('kode_mk', 'like', '%'.$this->searchMk.'%')
                     ->orWhere('nama_mk', 'like', '%'.$this->searchMk.'%');
             })->take(10)->get(),

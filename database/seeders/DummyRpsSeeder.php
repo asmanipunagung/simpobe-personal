@@ -28,10 +28,12 @@ class DummyRpsSeeder extends Seeder
             [
                 'name' => 'Budi Santoso',
                 'password' => Hash::make('password'),
-                'role' => 'Kaprodi',
-                'level' => 1,
             ]
         );
+        $dosen1->forceFill([
+            'role' => 'Kaprodi',
+            'level' => 1,
+        ])->save();
 
         DosenProfil::updateOrCreate(
             ['user_id' => $dosen1->id],
@@ -52,10 +54,12 @@ class DummyRpsSeeder extends Seeder
             [
                 'name' => 'Andi Wijaya',
                 'password' => Hash::make('password'),
-                'role' => 'dosen',
-                'level' => 0,
             ]
         );
+        $dosen2->forceFill([
+            'role' => 'dosen',
+            'level' => 0,
+        ])->save();
 
         DosenProfil::updateOrCreate(
             ['user_id' => $dosen2->id],

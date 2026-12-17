@@ -9,6 +9,8 @@ use App\Models\Portofolio;
 use App\Models\PortofolioDetail;
 use App\Models\RelasiCapaian;
 use Carbon\Carbon;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -19,6 +21,8 @@ use Livewire\Component;
 
 class EvaluasiCpmkManager extends Component
 {
+    use AuthorizesRequests;
+
     #[Url]
     public $angkatan;
 
@@ -46,6 +50,7 @@ class EvaluasiCpmkManager extends Component
     #[Locked]
     public $metadata = [];
 
+    #[Locked]
     public $prodi_login;
 
     // Properti Portofolio (UI)
@@ -53,16 +58,20 @@ class EvaluasiCpmkManager extends Component
 
     public $hasPortofolio = false;
 
+    #[Locked]
     public $status_kaprodi = 'Pending';
 
+    #[Locked]
     public $status_dekan = 'Pending';
 
     public $catatan_kaprodi;
 
     public $catatan_dekan;
 
+    #[Locked]
     public $verified_kaprodi_at;
 
+    #[Locked]
     public $verified_dekan_at;
 
     public $verifikasi_histories = [];
@@ -118,6 +127,16 @@ class EvaluasiCpmkManager extends Component
 
         $this->list_cpmk = collect();
         $this->prodi_login = Auth::user()->profil->prodi ?? null;
+
+        if ($this->kode_mk) {
+            $this->authorize('viewCourse', [
+                Portofolio::class,
+                (string) $this->kode_mk,
+                $this->tahun_akademik,
+                $this->semester,
+                $this->kelas ?: null,
+            ]);
+        }
 
         if ($this->kode_mk && $this->angkatan) {
             $this->loadData();
@@ -196,6 +215,16 @@ class EvaluasiCpmkManager extends Component
 
     public function loadData()
     {
+        if ($this->kode_mk) {
+            $this->authorize('viewCourse', [
+                Portofolio::class,
+                (string) $this->kode_mk,
+                $this->tahun_akademik,
+                $this->semester,
+                $this->kelas ?: null,
+            ]);
+        }
+
         $prodiUser = $this->prodi_login;
 
         $mk_check = MataKuliah::where('kode_mk', $this->kode_mk)
@@ -254,6 +283,10 @@ class EvaluasiCpmkManager extends Component
         $portofolio = $scope
             ? Portofolio::with('details')->where($scope)->first()
             : null;
+
+        if ($portofolio) {
+            $this->authorize('view', $portofolio);
+        }
 
         $portofolioDetailMap = [];
         if ($portofolio) {
@@ -351,6 +384,16 @@ class EvaluasiCpmkManager extends Component
 
     public function fillDummyPortofolio(): void
     {
+        if ($this->kode_mk) {
+            $this->authorize('create', [
+                Portofolio::class,
+                (string) $this->kode_mk,
+                $this->tahun_akademik,
+                $this->semester,
+                $this->kelas ?: null,
+            ]);
+        }
+
         if (! $this->list_cpmk || $this->list_cpmk->isEmpty()) {
             $this->loadListCpmk();
         }
@@ -571,10 +614,34 @@ class EvaluasiCpmkManager extends Component
             $this->prodi_login = Auth::user()->profil->prodi ?? null;
         }
 
+        if ($this->kode_mk) {
+            $this->authorize('viewCourse', [
+                Portofolio::class,
+                (string) $this->kode_mk,
+                $this->tahun_akademik,
+                $this->semester,
+                $this->kelas ?: null,
+            ]);
+        }
+
         try {
             // 3. Simpan Portofolio Utama
+            $scope = $this->portofolioScope();
+            $existingPortofolio = Portofolio::where($scope)->first();
+            if ($existingPortofolio) {
+                $this->authorize('update', $existingPortofolio);
+            } else {
+                $this->authorize('create', [
+                    Portofolio::class,
+                    (string) $scope['kode_mk'],
+                    $scope['tahun_akademik'],
+                    $scope['semester'],
+                    $scope['kelas'],
+                ]);
+            }
+
             $portofolio = Portofolio::updateOrCreate(
-                $this->portofolioScope(),
+                $scope,
                 [
                     'prodi' => $this->prodi_login,
                     'link_rps' => $this->link_rps,
@@ -615,6 +682,8 @@ class EvaluasiCpmkManager extends Component
 
             return true;
 
+        } catch (AuthorizationException $e) {
+            throw $e;
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
@@ -667,6 +736,14 @@ class EvaluasiCpmkManager extends Component
 
     public function submitPortofolioRevision(): void
     {
+        $this->authorize('create', [
+            Portofolio::class,
+            (string) ($this->kode_mk ?? ''),
+            $this->tahun_akademik,
+            $this->semester,
+            $this->kelas ?: null,
+        ]);
+
         $scope = $this->portofolioScope();
 
         if (! $this->savePortofolio()) {
@@ -784,6 +861,16 @@ class EvaluasiCpmkManager extends Component
             $this->prodi_login = Auth::user()->profil->prodi ?? null;
         }
 
+        if ($this->kode_mk) {
+            $this->authorize('viewCourse', [
+                Portofolio::class,
+                (string) $this->kode_mk,
+                $this->tahun_akademik,
+                $this->semester,
+                $this->kelas ?: null,
+            ]);
+        }
+
         if ($this->kode_mk && $this->angkatan) {
             if (! $this->list_cpmk || $this->list_cpmk->isEmpty()) {
                 $this->loadListCpmk();
@@ -825,7 +912,7 @@ class EvaluasiCpmkManager extends Component
             'students' => $students,
             'stats' => $stats,
             'all_metodes' => $all_metodes,
-            'daftar_mk' => MataKuliah::where('prodi', $this->prodi_login)->get(),
+            'daftar_mk' => MataKuliah::visibleFor(Auth::user())->where('prodi', $this->prodi_login)->get(),
             'daftar_angkatan' => Mahasiswa::where('prodi', $this->prodi_login)
                 ->select('angkatan')->distinct()->orderBy('angkatan', 'desc')->pluck('angkatan'),
         ]);

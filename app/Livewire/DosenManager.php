@@ -50,8 +50,17 @@ class DosenManager extends Component
 
     public function mount(): void
     {
+        $this->authorizeManagement();
+
         $this->fakultas = Fakultas::currentName();
         $this->prodi = Prodi::currentName();
+    }
+
+    private function authorizeManagement(): void
+    {
+        $user = auth()->user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 
     public function updatingSearch(): void
@@ -80,9 +89,7 @@ class DosenManager extends Component
 
     public function saveDosen()
     {
-        if (auth()->user()->level != 1) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
 
         $profilId = 'NULL';
         $existingUser = null;
@@ -108,10 +115,11 @@ class DosenManager extends Component
             'email' => $this->email,
             // Jika password diisi, hash password baru. Jika kosong, gunakan password lama dari $existingUser.
             'password' => $this->password ? Hash::make($this->password) : ($existingUser ? $existingUser->password : null),
-            // Update: role sekarang menggunakan jabatan_struktural
+        ]);
+        $user->forceFill([
             'role' => ! empty($this->jabatan_struktural) ? $this->jabatan_struktural : 'dosen',
             'level' => $this->level ? 1 : 0,
-        ]);
+        ])->save();
 
         // Simpan atau Update Profil Dosen
         DosenProfil::updateOrCreate(['user_id' => $user->id], [
@@ -134,9 +142,7 @@ class DosenManager extends Component
 
     public function editDosen(User $user)
     {
-        if (auth()->user()->level != 1) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
 
         $this->userId = $user->id;
         $this->name = $user->name;
@@ -157,18 +163,16 @@ class DosenManager extends Component
 
     public function confirmDosenDeletion($id)
     {
-        if (auth()->user()->level != 1) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
         $this->userId = $id;
         $this->confirmingDosenDeletion = true;
     }
 
     public function deleteDosen()
     {
-        if (auth()->user()->level != 1) {
-            return;
-        }
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
         $user = User::find($this->userId);
         if ($user) {
             $user->delete();
@@ -179,6 +183,8 @@ class DosenManager extends Component
 
     public function render()
     {
+        $this->authorizeManagement();
+
         $query = User::query();
 
         if ($this->search) {

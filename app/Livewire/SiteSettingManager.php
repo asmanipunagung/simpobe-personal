@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\SiteSetting;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -35,6 +36,8 @@ class SiteSettingManager extends Component
 
     public function mount()
     {
+        $this->authorizeSettingsAccess();
+
         $settings = SiteSetting::get();
         $this->name = $settings->name;
         $this->title = $settings->title;
@@ -48,6 +51,8 @@ class SiteSettingManager extends Component
 
     public function save()
     {
+        $this->authorizeSettingsAccess();
+
         $this->validate([
             'name' => 'required|string|max:255',
             'title' => 'required|string|max:255',
@@ -94,6 +99,15 @@ class SiteSettingManager extends Component
 
     public function render()
     {
+        $this->authorizeSettingsAccess();
+
         return view('livewire.site-setting-manager')->layout('layouts.app');
+    }
+
+    private function authorizeSettingsAccess(): void
+    {
+        $user = Auth::user();
+
+        abort_unless($user && ($user->isAdmin() || $user->isKaprodiOrSetara()), 403);
     }
 }

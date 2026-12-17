@@ -15,7 +15,7 @@ class MahasiswaFilterTest extends TestCase
 
     public function test_mahasiswa_manager_initial_filter_based_on_user_prodi(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'kaprodi']);
         $user->profil()->create([
             'prodi' => 'S1 Informatika',
             'fakultas' => 'Fakultas Kesehatan dan Teknologi',
@@ -49,7 +49,7 @@ class MahasiswaFilterTest extends TestCase
 
     public function test_mahasiswa_manager_filter_prodi_can_be_changed(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create(['role' => 'kaprodi']);
         $user->profil()->create([
             'prodi' => '',
             'fakultas' => 'Fakultas Kesehatan dan Teknologi',

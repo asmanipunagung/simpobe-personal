@@ -11,6 +11,7 @@ use App\Models\Kurikulum;
 use App\Models\Mahasiswa;
 use App\Models\MataKuliah;
 use App\Models\MetodePenilaian;
+use App\Models\MkPengampu;
 use App\Models\Portofolio;
 use App\Models\Prodi;
 use App\Models\RelasiCapaian;
@@ -315,6 +316,23 @@ class PortofolioTest extends TestCase
             'smt' => 1,
         ]);
 
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'APT101',
+            'tahun_akademik' => '2024/2025',
+            'semester' => 'Ganjil',
+            'kelas' => 'A',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'APT101',
+            'tahun_akademik' => '2024/2025',
+            'semester' => 'Ganjil',
+            'kelas' => 'B',
+            'is_koordinator' => true,
+        ]);
+
         DB::table('penilaian_komponens')->insert([
             ['nim' => 'APT001', 'kode_mk' => 'APT101', 'prodi' => 'Profesi Apoteker', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Apoteker'],
             ['nim' => 'APT002', 'kode_mk' => 'APT101', 'prodi' => 'Profesi Apoteker', 'tahun_akademik' => '2024/2025', 'smt' => '1', 'dosen1' => 'Dr. Apoteker'],
@@ -393,6 +411,24 @@ class PortofolioTest extends TestCase
             'prodi' => 'Informatika',
             'sks' => 3,
             'smt' => 1,
+        ]);
+
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'IF101',
+            'tahun_akademik' => '2024/2025',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
+        ]);
+        // Portofolio tanpa periode eksplisit memakai default migrasi (2026/2027 Ganjil REG).
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'IF101',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
         ]);
 
         DB::table('penilaian_komponens')->insert([
@@ -477,6 +513,15 @@ class PortofolioTest extends TestCase
             'prodi' => 'Informatika',
             'sks' => 3,
             'smt' => '3',
+        ]);
+
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => 'IF303',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
         ]);
 
         Mahasiswa::create([
@@ -564,6 +609,41 @@ class PortofolioTest extends TestCase
             'sks' => 3,
             'smt' => 1,
         ]);
+
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => $kodeMk,
+            'tahun_akademik' => '2024/2025',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => $kodeMk,
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Ganjil',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
+        ]);
+        MkPengampu::create([
+            'user_id' => $user->id,
+            'kode_mk' => $kodeMk,
+            'tahun_akademik' => '2025/2026',
+            'semester' => 'Genap',
+            'kelas' => 'REG',
+            'is_koordinator' => true,
+        ]);
+        foreach ([['2023/2024', 'REG'], ['2024/2025', 'A'], ['2024/2025', 'B']] as [$ta, $kls]) {
+            MkPengampu::create([
+                'user_id' => $user->id,
+                'kode_mk' => $kodeMk,
+                'tahun_akademik' => $ta,
+                'semester' => 'Ganjil',
+                'kelas' => $kls,
+                'is_koordinator' => true,
+            ]);
+        }
 
         return $user;
     }
