@@ -533,8 +533,8 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'prodi' => 'S1 Sistem Informasi',
             'fakultas' => 'Fakultas Ilmu Komputer',
             'jabatan_struktural' => 'Dosen',
-            'nidn' => '1146760661130213',
-            'nik' => '1146760661130213',
+            'nidn' => '0000000000000000',
+            'nik' => '0000000000000000',
         ]);
 
         $kurikulum = Kurikulum::create([

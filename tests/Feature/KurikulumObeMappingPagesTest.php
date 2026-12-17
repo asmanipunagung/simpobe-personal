@@ -24,6 +24,7 @@ class KurikulumObeMappingPagesTest extends TestCase
 
     public function test_all_kurikulum_obe_mapping_pages_render_without_missing_prodi_column_errors(): void
     {
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         $user = User::firstOrFail();

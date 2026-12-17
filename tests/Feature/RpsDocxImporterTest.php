@@ -131,6 +131,7 @@ XML;
     public function test_imports_si_unda_rps_docx_parses_weeks_and_stores_original_attachment(): void
     {
         Storage::fake('local');
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         MataKuliah::create([
@@ -173,6 +174,7 @@ XML;
     public function test_artisan_command_imports_rps_docx(): void
     {
         Storage::fake('local');
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         MataKuliah::create([
@@ -202,6 +204,7 @@ XML;
     public function test_rps_list_livewire_can_upload_and_import_docx(): void
     {
         Storage::fake('local');
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
         $owner = User::firstOrFail();
 

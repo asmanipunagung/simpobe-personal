@@ -90,6 +90,7 @@ HTML;
 
     public function test_importer_strips_bloom_badges_and_imports_filtered_courses_idempotently(): void
     {
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         $importer = app(KurikulumHtmlImporter::class);
@@ -125,6 +126,7 @@ HTML;
 
     public function test_artisan_command_imports_from_html_file(): void
     {
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         $tmpFile = tempnam(sys_get_temp_dir(), 'si_unda_kur_');

@@ -16,6 +16,7 @@ class UndaBrandingAndExportTest extends TestCase
 
     public function test_seeder_assigns_existing_unda_and_prodi_logo_files(): void
     {
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         $setting = SiteSetting::get();
@@ -28,6 +29,7 @@ class UndaBrandingAndExportTest extends TestCase
 
     public function test_login_page_uses_unda_branding_and_logos(): void
     {
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
 
         $response = $this->get('/login');
@@ -41,6 +43,7 @@ class UndaBrandingAndExportTest extends TestCase
 
     public function test_rps_manual_and_pdf_templates_use_dynamic_unda_institution_identity(): void
     {
+        config(['simpobe.personal_mode' => true]);
         $this->seed(SiUndaPersonalSeeder::class);
         $owner = User::firstOrFail();
 

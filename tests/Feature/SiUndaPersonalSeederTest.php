@@ -20,6 +20,12 @@ class SiUndaPersonalSeederTest extends TestCase
 
     public function test_seeder_populates_si_unda_identity_and_single_lecturer_account_idempotently(): void
     {
+        config([
+            'simpobe.personal_mode' => true,
+            'simpobe.owner.password' => 'password123',
+            'simpobe.owner.nuptk' => '0000000000000000',
+        ]);
+
         $this->seed(SiUndaPersonalSeeder::class);
         $this->seed(SiUndaPersonalSeeder::class);
 
@@ -43,7 +49,7 @@ class SiUndaPersonalSeederTest extends TestCase
 
         $profil = $owner->profil;
         $this->assertNotNull($profil);
-        $this->assertSame('1146760661130213', $profil->nidn);
+        $this->assertSame('0000000000000000', $profil->nidn);
         $this->assertSame('S1 Sistem Informasi', $profil->prodi);
         $this->assertSame('Fakultas Ilmu Komputer', $profil->fakultas);
 
@@ -56,5 +62,41 @@ class SiUndaPersonalSeederTest extends TestCase
             'password' => 'password123',
         ])->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($owner);
+    }
+
+    public function test_seeder_fails_with_clear_message_when_owner_credentials_are_empty(): void
+    {
+        config([
+            'simpobe.personal_mode' => true,
+            'simpobe.owner.password' => '',
+            'simpobe.owner.nuptk' => null,
+        ]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('SIMPOBE_OWNER_PASSWORD dan SIMPOBE_OWNER_NUPTK');
+
+        $this->seed(SiUndaPersonalSeeder::class);
+    }
+
+    public function test_seeder_skips_owner_account_when_personal_mode_is_off(): void
+    {
+        config([
+            'simpobe.personal_mode' => false,
+            'simpobe.owner.password' => '',
+            'simpobe.owner.nuptk' => null,
+        ]);
+
+        $this->seed(SiUndaPersonalSeeder::class);
+
+        $this->assertSame(1, Prodi::count());
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_config_has_no_literal_owner_secrets(): void
+    {
+        $source = file_get_contents(config_path('simpobe.php'));
+
+        $this->assertStringNotContainsString('password123', $source);
+        $this->assertStringNotContainsString('1146760661130213', $source);
     }
 }

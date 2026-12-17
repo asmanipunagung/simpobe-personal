@@ -30,6 +30,8 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="SIMPOBE_PERSONAL_MODE" value="false"/>
+        <env name="SIMPOBE_OWNER_PASSWORD" value="password123"/>
+        <env name="SIMPOBE_OWNER_NUPTK" value="0000000000000000"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
     </php>
 </phpunit>
