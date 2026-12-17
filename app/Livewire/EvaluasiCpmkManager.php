@@ -609,11 +609,13 @@ class EvaluasiCpmkManager extends Component
 
     public function submitPortofolioRevision(): void
     {
+        $scope = $this->portofolioScope();
+
         if (! $this->savePortofolio()) {
             return;
         }
 
-        $portofolio = Portofolio::where($this->portofolioScope())->first();
+        $portofolio = Portofolio::where($scope)->first();
 
         if ($portofolio) {
             $portofolio->markAsRevised(Auth::user()->name ?? Auth::user()->profil?->nama);

@@ -254,6 +254,8 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             ->set('cpmk_inputs.CPMK01.perbaikan', 'Perbaikan CPMK01 dengan format CKEditor')
             ->set('cpmk_inputs.CPMK02.refleksi', 'Refleksi CPMK02 dengan format CKEditor')
             ->set('cpmk_inputs.CPMK02.perbaikan', 'Perbaikan CPMK02 dengan format CKEditor')
+            ->set('metadata.tahun_akademik', '2026/2027')
+            ->set('metadata.semester', 'Ganjil')
             ->call('savePortofolio')
             ->assertHasNoErrors();
 
@@ -497,9 +499,27 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             'smt' => 2,
         ]);
 
+        Mahasiswa::create([
+            'nim' => '2401099',
+            'nama' => 'Mhs Auto',
+            'angkatan' => '2024',
+            'prodi' => 'profesi apoteker',
+            'kelas' => 'REG',
+        ]);
+
+        DB::table('penilaian_komponens')->insert([
+            'nim' => '2401099',
+            'kode_mk' => 'IK2105',
+            'tahun_akademik' => '2026/2027',
+            'smt' => 'Ganjil',
+            'prodi' => 'profesi apoteker',
+        ]);
+
         Portofolio::create([
             'kode_mk' => 'IK2105',
             'angkatan' => '2024',
+            'tahun_akademik' => '2026/2027',
+            'semester' => 'Ganjil',
             'kelas' => 'REG',
             'prodi' => 'profesi apoteker',
             'link_rps' => 'https://old-link.com/rps',
@@ -602,6 +622,8 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             ->set('link_nilai_panjang', '')
             ->set('cpmk_inputs.CPMK1-SIPT4G17.refleksi', 'Refleksi capaian CPMK1 kelas 5A sudah baik.')
             ->set('cpmk_inputs.CPMK1-SIPT4G17.perbaikan', 'Perkaya studi kasus arsitektur sistem di semester berikutnya.')
+            ->set('metadata.tahun_akademik', '2026/2027')
+            ->set('metadata.semester', 'Ganjil')
             ->call('savePortofolio')
             ->assertHasNoErrors();
 
@@ -715,5 +737,29 @@ class EvaluasiCpmkPortofolioTest extends TestCase
             '5A|2026/2027|Ganjil',
             '5B|2025/2026|Ganjil',
         ], $rows);
+    }
+
+    public function test_save_portofolio_is_rejected_without_valid_academic_period(): void
+    {
+        $user = User::factory()->create(['role' => 'dosen']);
+        $user->profil()->create(['prodi' => 'S1 Sistem Informasi', 'nik' => '777001', 'nidn' => '777001', 'fakultas' => 'FST']);
+        MataKuliah::create(['kode_mk' => 'SIX101', 'nama_mk' => 'X', 'prodi' => 'S1 Sistem Informasi', 'sks' => 2, 'smt' => 1]);
+
+        $this->actingAs($user);
+
+        Livewire::test(EvaluasiCpmkManager::class, ['angkatan' => '2024', 'kode_mk' => 'SIX101'])
+            ->set('metadata.tahun_akademik', '-')
+            ->set('metadata.semester', '-')
+            ->set('link_rps', '')
+            ->set('lik_jurnal_pengajaran', '')
+            ->set('link_presensi_kehadiran_mahasiswa', '')
+            ->set('link_bahan_ajar', '')
+            ->set('link_analisis_soal', '')
+            ->set('link_sampel_pekerjaan_mahasiswa', '')
+            ->set('link_nilai_panjang', '')
+            ->call('savePortofolio')
+            ->assertHasErrors(['metadata']);
+
+        $this->assertSame(0, Portofolio::count());
     }
 }
