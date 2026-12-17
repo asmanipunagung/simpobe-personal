@@ -22,6 +22,8 @@ yarn-error.log
 /.vscode
 /.zed
 /simpobe_backup.sql
+/storage/backups/
+*.sql.gz
 /Course Moodle.mbz
 /brain/
 /scratch/

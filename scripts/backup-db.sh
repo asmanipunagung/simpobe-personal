@@ -2,7 +2,6 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BACKUP_DIR="${1:-/run/media/reseprawonenak/Data/Backups/SimpOBE_Personal}"
 STAMP="$(date +%Y%m%d_%H%M%S)"
 
 if [ ! -f "${ROOT_DIR}/.env" ]; then
@@ -14,6 +13,16 @@ set -a
 # shellcheck disable=SC1091
 source "${ROOT_DIR}/.env"
 set +a
+
+if [ -n "${1:-}" ]; then
+    BACKUP_DIR="$1"
+elif [ -n "${SIMPOBE_BACKUP_DIR:-}" ]; then
+    BACKUP_DIR="${SIMPOBE_BACKUP_DIR}"
+elif [ -d "/run/media/${USER}/Data" ]; then
+    BACKUP_DIR="/run/media/${USER}/Data/Backups/SimpOBE_Personal"
+else
+    BACKUP_DIR="${ROOT_DIR}/storage/backups"
+fi
 
 DB_DATABASE="${DB_DATABASE:-simpobe_personal}"
 DB_USERNAME="${DB_USERNAME:-simpobe_user}"
