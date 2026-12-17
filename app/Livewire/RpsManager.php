@@ -2,9 +2,13 @@
 
 namespace App\Livewire;
 
+use App\Models\BahanKajian;
+use App\Models\BkMk;
+use App\Models\DosenProfil;
 use App\Models\Fakultas;
 use App\Models\Kurikulum;
 use App\Models\MataKuliah;
+use App\Models\MetodePenilaian;
 use App\Models\Prodi;
 use App\Models\RelasiCapaian;
 use App\Models\Rps;
@@ -14,8 +18,11 @@ use App\Models\RpsUjian;
 use App\Models\SubCpmk;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use OpenSpout\Common\Entity\Row;
@@ -24,6 +31,7 @@ use OpenSpout\Common\Entity\Style\Color;
 use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Writer\XLSX\Writer;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class RpsManager extends Component
 {
@@ -886,7 +894,7 @@ class RpsManager extends Component
         $kurikulumId = $kurikulum?->id;
 
         // Fetch all MetodePenilaian for the course and active curriculum
-        $metodePenilaians = \App\Models\MetodePenilaian::where('kode_mk', $this->kode_mk)
+        $metodePenilaians = MetodePenilaian::where('kode_mk', $this->kode_mk)
             ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
             ->get()
             ->keyBy('kode_sub_cpmk');
@@ -1807,7 +1815,7 @@ class RpsManager extends Component
         }
 
         // 2. Check if BkMk mappings exist for this kode_mk OR prodi uses BK (Ners/Keperawatan)
-        $bkMkQuery = \App\Models\BkMk::where('kode_mk', $this->kode_mk);
+        $bkMkQuery = BkMk::where('kode_mk', $this->kode_mk);
         if ($kurikulumId) {
             $bkMkQuery->where('kurikulum_id', $kurikulumId);
         }
@@ -1816,19 +1824,19 @@ class RpsManager extends Component
         if ($bkMks->isNotEmpty() || $isBkProdi) {
             $bks = [];
             foreach ($bkMks as $item) {
-                $bkModel = \App\Models\BahanKajian::where('kode_bk', $item->kode_bk)
+                $bkModel = BahanKajian::where('kode_bk', $item->kode_bk)
                     ->when($prodi, fn ($q) => $q->where('prodi', $prodi))
                     ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                     ->first();
 
                 if (! $bkModel) {
-                    $bkModel = \App\Models\BahanKajian::where('kode_bk', $item->kode_bk)
+                    $bkModel = BahanKajian::where('kode_bk', $item->kode_bk)
                         ->when($prodi, fn ($q) => $q->where('prodi', $prodi))
                         ->first();
                 }
 
                 if (! $bkModel) {
-                    $bkModel = \App\Models\BahanKajian::where('kode_bk', $item->kode_bk)->first();
+                    $bkModel = BahanKajian::where('kode_bk', $item->kode_bk)->first();
                 }
 
                 if ($bkModel && ! empty(trim((string) $bkModel->bahan_kajian))) {
@@ -1856,7 +1864,7 @@ class RpsManager extends Component
             }
 
             if (empty($bks) && $prodi) {
-                $bks = \App\Models\BahanKajian::where('prodi', $prodi)
+                $bks = BahanKajian::where('prodi', $prodi)
                     ->when($kurikulumId, fn ($q) => $q->where('kurikulum_id', $kurikulumId))
                     ->pluck('bahan_kajian')
                     ->filter()
@@ -1974,7 +1982,7 @@ class RpsManager extends Component
         $this->searchUasPembuat[$index] = $name;
     }
 
-    public function getPengampuFromPlans(): \Illuminate\Support\Collection
+    public function getPengampuFromPlans(): Collection
     {
         $dosenIds = collect($this->weeklyPlans)->pluck('pengampu_id')->filter()->unique()->toArray();
         if (empty($dosenIds)) {
@@ -2269,16 +2277,18 @@ class RpsManager extends Component
                         $name = trim($pId);
                         $user = User::where('name', $name)->first();
                         if (! $user) {
-                            $slug = \Illuminate\Support\Str::slug($name);
+                            $slug = Str::slug($name);
                             $hash = substr(md5($name), 0, 6);
-                            $user = User::create([
+                            $user = new User([
                                 'name' => $name,
                                 'email' => "dosen_{$slug}_{$hash}@dosen.local",
                                 'password' => bcrypt('password'),
+                            ]);
+                            $user->forceFill([
                                 'role' => 'dosen',
                                 'level' => 0,
-                            ]);
-                            \App\Models\DosenProfil::create([
+                            ])->save();
+                            DosenProfil::create([
                                 'user_id' => $user->id,
                                 'nik' => 'DOSEN_'.$user->id.'_'.rand(100, 999),
                                 'prodi' => Prodi::currentName(),
@@ -2540,9 +2550,9 @@ class RpsManager extends Component
             session()->flash('message', 'RPS berhasil diperbarui.');
 
             return $savedRps;
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             throw $e;
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+        } catch (HttpExceptionInterface $e) {
             throw $e;
         } catch (\Throwable $e) {
             $this->addError('general', 'Gagal menyimpan RPS: '.$e->getMessage());

@@ -32,13 +32,15 @@ class CreateNewUser implements CreatesNewUsers
         ])->validate();
 
         return DB::transaction(function () use ($input) {
-            $user = User::create([
+            $user = new User([
                 'name' => $input['name'],
                 'email' => $input['email'],
                 'password' => Hash::make($input['password']),
+            ]);
+            $user->forceFill([
                 'role' => 'dosen',
                 'level' => 0,
-            ]);
+            ])->save();
 
             DosenProfil::create([
                 'user_id' => $user->id,

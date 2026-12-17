@@ -494,18 +494,26 @@ class PortofolioController extends Controller
 
     public function updateKoordinator(Request $request): JsonResponse
     {
+        $user = Auth::user();
+        if (! $user || (! $user->isAdmin() && ! $user->isKaprodiOrSetara())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Kaprodi, Sekprodi, Dekan, atau Admin yang dapat mengubah dosen koordinator.',
+            ], 403);
+        }
+
         $request->validate([
             'kode_mk' => 'required',
             'tahun_akademik' => 'required',
             'dosen_koordinator' => 'nullable|string',
         ]);
 
-        $prodiUser = Auth::user()->profil->prodi ?? null;
+        $prodiUser = $user->profil->prodi ?? null;
 
         DB::table('penilaian_komponens')
             ->where('kode_mk', $request->kode_mk)
             ->where('tahun_akademik', $request->tahun_akademik)
-            ->where('prodi', $prodiUser)
+            ->when($prodiUser, fn ($q) => $q->where('prodi', $prodiUser))
             ->update([
                 'dosen1' => $request->dosen_koordinator,
             ]);
@@ -537,14 +545,13 @@ class PortofolioController extends Controller
             return response()->json(['success' => false, 'message' => 'Portofolio belum diisi.'], 404);
         }
 
-        $userRole = strtolower(Auth::user()->role ?? '');
-        $canPersonalSelfVerify = config('simpobe.personal_mode') && (int) Auth::user()->level === 1;
-        $isKaprodiOrSetara = in_array($userRole, ['kaprodi', 'dekan', 'sekprodi']);
+        $user = Auth::user();
+        $canPersonalSelfVerify = config('simpobe.personal_mode') && $user->isAdmin();
         if (! $canPersonalSelfVerify) {
-            if ($request->role === 'kaprodi' && ! $isKaprodiOrSetara) {
+            if ($request->role === 'kaprodi' && ! $user->isStrictKaprodi()) {
                 return response()->json(['success' => false, 'message' => 'Hanya Kaprodi yang dapat memverifikasi.'], 403);
             }
-            if ($request->role === 'dekan' && $userRole !== 'dekan') {
+            if ($request->role === 'dekan' && ! $user->isDekan()) {
                 return response()->json(['success' => false, 'message' => 'Hanya Dekan yang dapat memverifikasi.'], 403);
             }
         }

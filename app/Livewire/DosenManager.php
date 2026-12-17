@@ -108,10 +108,11 @@ class DosenManager extends Component
             'email' => $this->email,
             // Jika password diisi, hash password baru. Jika kosong, gunakan password lama dari $existingUser.
             'password' => $this->password ? Hash::make($this->password) : ($existingUser ? $existingUser->password : null),
-            // Update: role sekarang menggunakan jabatan_struktural
+        ]);
+        $user->forceFill([
             'role' => ! empty($this->jabatan_struktural) ? $this->jabatan_struktural : 'dosen',
             'level' => $this->level ? 1 : 0,
-        ]);
+        ])->save();
 
         // Simpan atau Update Profil Dosen
         DosenProfil::updateOrCreate(['user_id' => $user->id], [

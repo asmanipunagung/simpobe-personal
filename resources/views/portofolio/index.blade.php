@@ -169,10 +169,12 @@
                     <span id="coordinator-text-{{ $dt->kode_mk }}-{{ str_replace('/', '-', $dt->tahun_akademik) }}" class="font-medium text-gray-800">
                         {{ $dt->dosen_koordinator }}
                     </span>
-                    <button onclick="editCoordinator('{{ $dt->kode_mk }}', '{{ $dt->tahun_akademik }}')" 
-                            class="text-indigo-600 hover:text-indigo-900 transition p-1 hover:bg-indigo-50 rounded" title="Edit Koordinator">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                    </button>
+                    @if(Auth::user()->isAdmin() || Auth::user()->isKaprodiOrSetara())
+                        <button onclick="editCoordinator('{{ $dt->kode_mk }}', '{{ $dt->tahun_akademik }}')" 
+                                class="text-indigo-600 hover:text-indigo-900 transition p-1 hover:bg-indigo-50 rounded" title="Edit Koordinator">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                        </button>
+                    @endif
                 </div>
                 <div class="hidden flex items-center gap-1.5" id="coordinator-form-{{ $dt->kode_mk }}-{{ str_replace('/', '-', $dt->tahun_akademik) }}">
                     <input type="text" 
@@ -213,7 +215,8 @@
             <td class="border border-gray-200 px-6 py-4 text-center">
                 @php
                     $statusK = $dt->status_kaprodi ?? 'Pending';
-                    $canVerifyK = $dt->hasPortofolio && in_array(strtolower(Auth::user()->role), ['kaprodi', 'dekan', 'sekprodi']);
+                    $canPersonalSelfVerify = config('simpobe.personal_mode') && Auth::user()->isAdmin();
+                    $canVerifyK = $dt->hasPortofolio && ($canPersonalSelfVerify || Auth::user()->isStrictKaprodi());
                 @endphp
                 <div class="flex flex-col items-center justify-center gap-1">
                     @if($canVerifyK)
@@ -274,7 +277,8 @@
             <td class="border border-gray-200 px-6 py-4 text-center">
                 @php
                     $statusD = $dt->status_dekan ?? 'Pending';
-                    $canVerifyD = $dt->hasPortofolio && strtolower(Auth::user()->role) === 'dekan';
+                    $canPersonalSelfVerify = config('simpobe.personal_mode') && Auth::user()->isAdmin();
+                    $canVerifyD = $dt->hasPortofolio && ($canPersonalSelfVerify || Auth::user()->isDekan());
                 @endphp
                 <div class="flex flex-col items-center justify-center gap-1">
                     @if($canVerifyD)

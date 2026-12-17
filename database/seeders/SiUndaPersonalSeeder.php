@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Support\OwnerCredentials;
 use App\Models\DosenProfil;
 use App\Models\Fakultas;
 use App\Models\Kurikulum;
@@ -10,6 +9,7 @@ use App\Models\Prodi;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Models\VisiMisi;
+use App\Support\OwnerCredentials;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -93,21 +93,23 @@ class SiUndaPersonalSeeder extends Seeder
 
         $owner = User::where('email', $ownerEmail)->first();
         if (! $owner) {
-            $owner = User::create([
+            $owner = new User([
                 'name' => $ownerName,
                 'email' => $ownerEmail,
                 'password' => Hash::make($ownerPassword),
+            ]);
+            $owner->forceFill([
                 'role' => 'kaprodi',
                 'level' => 1,
                 'email_verified_at' => now(),
-            ]);
+            ])->save();
         } else {
-            $owner->update([
+            $owner->forceFill([
                 'name' => $ownerName,
                 'role' => 'kaprodi',
                 'level' => 1,
                 'email_verified_at' => $owner->email_verified_at ?? now(),
-            ]);
+            ])->save();
         }
 
         DosenProfil::updateOrCreate(
