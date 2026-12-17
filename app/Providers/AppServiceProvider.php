@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureUserRole;
 use App\Http\Middleware\EnsureVisitorPagePassword;
 use App\Livewire\Profile\UpdateProfileInformationForm;
 use App\Models\PenilaianKomponen;
@@ -41,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('profile.update-profile-information-form', UpdateProfileInformationForm::class);
         Livewire::addPersistentMiddleware([
             EnsureVisitorPagePassword::class,
+            EnsureUserRole::class,
         ]);
     }
 }

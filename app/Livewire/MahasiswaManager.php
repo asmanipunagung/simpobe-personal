@@ -20,6 +20,7 @@ class MahasiswaManager extends Component
 
     public function mount(): void
     {
+        $this->authorizeManagement();
         $this->filterProdi = auth()->user()->profil->prodi ?? '';
     }
 
@@ -138,6 +139,8 @@ class MahasiswaManager extends Component
 
     public function render()
     {
+        $this->authorizeManagement();
+
         $list_prodi = Prodi::orderBy('nama_prodi')->get();
 
         $query = Mahasiswa::query();
